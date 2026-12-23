@@ -332,8 +332,7 @@
   "Soil colour: red lateritic soils (tropics, Brazil, Australia, Africa), white limestone, black volcanic soils.",
   "Terrain and sky: mountain profile, snowline altitude, haze, dust, cloud types.",
   "Vehicles: brands and models, taxis colour, tuk-tuks, minibuses, left/right steering wheel.",
-  "Infrastructure: rail gauge and catenary type, power pylon design, street lights, road surface.",
-  "People: clothing and uniforms only at the level of regional custom; never try to identify a private individual."
+  "Infrastructure: rail gauge and catenary type, power pylon design, street lights, road surface."
  ],
  "overhead_clue_checklist": [
   "Scale first: use the ground sampling distance (GSD) to size objects before naming them.",
