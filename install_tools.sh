@@ -110,7 +110,12 @@ apt_packages=(
     libgeotiff-dev libproj-dev libxml2-dev
     # geovision run-time programs and the Python packages it takes from Debian.
     gdal-bin python3-gdal python3-opencv python3-pyproj python3-shapely python3-numpy
-    python3-venv python3-pytest python3-torch ffmpeg libimage-exiftool-perl
+    python3-venv python3-pytest ffmpeg libimage-exiftool-perl
+    # torch is never imported at run time (every model runs through a packaged
+    # OpenCL tool, and tests/conftest.py blocks the import): it is here to
+    # convert checkpoints and to regenerate reference values in those tools'
+    # own test suites. Remove it if you only run geovision.
+    python3-torch
     tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra
     # GRASS GIS for the addons and the GRASS projects in ~/grassdata.
     grass-core grass-dev

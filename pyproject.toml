@@ -9,6 +9,40 @@ description = "Offline MCP server that lets an LLM understand Earth imagery: pho
 readme = "README.md"
 license = "Unlicense"
 license-files = ["LICENSE"]
+authors = [{ name = "Yann Chemin", email = "dr.yann.chemin@gmail.com" }]
+keywords = [
+    "geospatial",
+    "remote-sensing",
+    "mcp",
+    "model-context-protocol",
+    "gdal",
+    "grass-gis",
+    "opencl",
+    "satellite",
+    "drone",
+    "orthophoto",
+    "hyperspectral",
+    "thermal",
+    "sar",
+    "lidar",
+    "dem",
+    "offline",
+    "llm",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: The Unlicense (Unlicense)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: GIS",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
 requires-python = ">=3.11"
 # GDAL, rasterio, OpenCV, pyproj, shapely, pyogrio and numpy come from Debian
 # (python3-gdal, python3-opencv, ...): create the venv with
@@ -24,14 +58,22 @@ dependencies = [
     "pyarrow",
 ]
 
+# Every model runs through a packaged OpenCL tool (clipcl, matchcl, yolocl,
+# delineatecl, hscl, edcl, ...), installed by install_tools.sh and never from
+# PyPI: no PyTorch, no transformers, no torch (conftest.py blocks them and
+# test_no_pytorch_at_run_time keeps it that way), so there is no "models" extra.
 [project.optional-dependencies]
 test = ["pytest>=8", "piexif"]
-models = ["transformers"]  # GeoCLIP, StreetCLIP until clipcl (TODO item 16)
-lidar = ["laspy[lazrs]"]
+lidar = ["laspy[lazrs]"]  # optional in lidar.py; COPC and LAZ also work through pdal
 
 [project.scripts]
 geovision = "geovision.cli:main"
 geovision-mcp = "geovision.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/YannChemin/MCP_geovision"
+Repository = "https://github.com/YannChemin/MCP_geovision"
+Issues = "https://github.com/YannChemin/MCP_geovision/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
