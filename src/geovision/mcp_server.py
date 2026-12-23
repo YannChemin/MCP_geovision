@@ -353,7 +353,8 @@ def locate_in_reference(
     ] = "auto",
 ) -> str:
     """Pin a frame (drone, air photo, chip, other date or sensor) on a georeferenced reference by feature matching;
-    a georeferenced query also gets its offset from the reference in metres."""
+    a georeferenced query also gets its offset from the reference in metres. A repeat on an unchanged pair is answered
+    from the match cache in a tenth of a second and says so as from_cache: true, which means the matcher never ran."""
     from .match import locate
     from .util import resolve_path
 

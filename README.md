@@ -75,6 +75,7 @@ Resources: `geovision://clues`, `geovision://spectral-features`,
 | Spectral library store (Hive Parquet) | `~/grassdata/hyperspeclib`, else `~/DBDATA/hyperspeclib` | `GEOVISION_SPECLIB` |
 | Model weights | `~/models` | `GEOVISION_MODELS` |
 | Cache (catalogue index) | `~/.cache/geovision` | `GEOVISION_CACHE` |
+| RoMa match cache, keyed on image content; `=0` runs the matcher on every call | `~/.cache/geovision/roma` | `GEOVISION_ROMA_CACHE` |
 
 Data that is missing locally should be downloaded once into the default
 folder (`~/RSDATA` imagery, `~/GISDATA` layers, `~/DBDATA` databases) and
@@ -146,7 +147,7 @@ Sources, cloned into `~/dev` (`git clone <URL> ~/dev/<name>`):
 | delineate_opencl | https://github.com/YannChemin/delineate_opencl | field boundaries (Delineate Anything) |
 | Delineate-Anything | https://github.com/Lavreniuk/Delineate-Anything | Delineate Anything reference |
 | **Matching and geolocation (OpenCL)** | | |
-| matching_opencl | https://github.com/YannChemin/matching_opencl | `matchcl`: RoMa, Efficient LoFTR and DISK dense matching on OpenCL - the `locate_in_reference` tool. Packages `matchcl`, `libmatchcl0`, `libmatchcl-dev`, `python3-matchcl`, **0.1.1 or later** (0.1.0 has no `matchcl_search`, so no chip-in-scene search). Weights: `matchcl fetch roma`, `~/models/roma` |
+| matching_opencl | https://github.com/YannChemin/matching_opencl | `matchcl`: RoMa, Efficient LoFTR and DISK dense matching on OpenCL - the `locate_in_reference` tool. Packages `matchcl`, `libmatchcl0`, `libmatchcl-dev`, `python3-matchcl`, **0.1.1 or later** (0.1.0 has no `matchcl_search`, so no chip-in-scene search), **0.1.2 or later where the process stays up** - the MCP server: 0.1.1 leaves its run state allocated on every same-size match, a few MB per `locate()`. Weights: `matchcl fetch roma`, `~/models/roma` |
 | clip_opencl | https://github.com/YannChemin/clip_opencl | `clipcl`: GeoCLIP GPS priors and StreetCLIP zero-shot labels on OpenCL - the `geolocate_prior` and `rank_captions` tools. Packages `clipcl`, `libclipcl0`, `libclipcl-dev`, `python3-clipcl`, 0.1.0 or later (StreetCLIP optional, CC-BY-NC-4.0). Weights: `clipcl fetch`, `~/models/geoclip` |
 | **Model ports (OpenCL), not published yet** | | |
 | flairhub_opencl | https://github.com/YannChemin/flairhub_opencl | `flairhubcl`: IGN FLAIR-HUB land cover, the `land_cover` tool (0.1.1 or later recommended) |
@@ -310,10 +311,14 @@ golden. The imagery is IGN, licence Ouverte: keep it local.
 `search_golden.py` picks the window origin by texture on a fixed lattice, writes
 the chip and the window, reads the truth back from the two files' own
 geotransforms rather than assuming it, and searches the chip with RoMa. Measured
-23 December 2026 (Iris Xe, libmatchcl0 0.1.1, 0.25 m cells, four windows):
-**0.0 m** offset against the chip's own georeferencing, 834 inliers, 43-45 s.
-Use `--fresh`: `locate` caches matches by image content, so a repeat run is
-answered in 0.1 s without touching the GPU.
+23 December 2026 (Iris Xe, libmatchcl0 0.1.2, 0.25 m cells, four windows):
+**0.0 m** offset against the chip's own georeferencing, 834 inliers every time,
+and **41.8-56.7 s** across five `--fresh` runs — the script prints the median and
+peak of the GPU clock it sampled during its own run, and those five runs give no
+clock signature for the 35 % spread, so a timing from this machine carries a
+third as its error bar. Use `--fresh`, which sets `GEOVISION_ROMA_CACHE=0`:
+`locate` caches matches by image content and answers a repeat in 0.1 s without
+touching the GPU, saying `from_cache: true`.
 
 ## Scope
 
@@ -322,14 +327,22 @@ Places, landscapes, infrastructure, land use and events.
 ## Troubleshooting
 
 **Everything OpenCL is suddenly several times slower.** The integrated GPU can
-drop to its minimum frequency and stay there under load. Read the live
-frequency while something is running:
+drop to its minimum frequency and stay there under load. The live frequency has
+to be read **while work is running**, and read repeatedly: the file reads `0`
+when the GPU is idle and the clock keeps boosting for several seconds after work
+ends, so one `cat` tells you nothing either way (sampled over 40 s around a 2 s
+match: 139 of 198 samples read 0, 58 read the 1300 MHz ceiling).
 
 ```bash
-cat /sys/class/drm/card0/gt_act_freq_mhz   # ~100 while a match runs = stuck
+timeout 120 sh -c 'while :; do cat /sys/class/drm/card0/gt_act_freq_mhz; \
+                   sleep 0.2; done' > /tmp/gpu.log   # beside the run
+sort -n /tmp/gpu.log | tail -1        # the peak that run reached
 cat /sys/class/drm/card0/gt_max_freq_mhz   # the ceiling (1300 here)
 cat /sys/class/power_supply/ACAD/online    # 0 = on battery: the GPU holds back
 ```
+
+A peak of 100 MHz under load is the stuck case; a peak at the ceiling means the
+machine ran as fast as it can and the timing is the tool's own.
 
 Observed here on 23 December 2026: a 200x200 RoMa pair that took 8 s in the
 morning took 84 s with `gt_act_freq_mhz` at 100 MHz, and one `locate_in_reference`
@@ -345,6 +358,10 @@ full clocks; treat a slow machine, not the tool, as the first explanation. A
 non-contiguous numpy array is not a cause: `matchcl` packs it, and interleaved
 contiguous / strided / contiguous runs of the same pair measured 18.5 / 12.2 /
 20.5 s and 11.4 / 17.9 / 17.7 s, i.e. the spread is the clock, not the strides.
+Read that as **±35 %, not ±0**: five runs of the same search on the same day, all
+`--fresh`, gave 41.8, 43.2, 43.3, 55.3 and 56.7 s with the GPU at its 1300 MHz
+ceiling in every one of them, the sampled clock showing nothing. Quote a timing
+here with that bar, or twice.
 
 **A matcher answers "load the matcher again".** A matcher keeps the geometry its
 first run fixed. geovision drops the cached one and loads a fresh matcher, so
@@ -352,7 +369,9 @@ this is only visible if it calls the tools itself; run the command again.
 
 **`bench/search_golden.py` reports 0.0 s.** It is not a timing failure: `locate`
 caches RoMa matches by image content in `~/.cache/geovision/roma`, so the second
-run on an unchanged pair never reaches the GPU. Pass `--fresh`.
+run on an unchanged pair never reaches the GPU - the result says
+`from_cache: true` when that happens. Pass `--fresh`, which sets
+`GEOVISION_ROMA_CACHE=0`.
 
 ## Licence
 

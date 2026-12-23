@@ -1881,6 +1881,30 @@ def test_roma_pairs_searches_a_smaller_query(tmp_path, monkeypatch):
     np.testing.assert_array_equal(src, src2)
 
 
+def test_roma_cache_says_so_and_can_be_turned_off(tmp_path, monkeypatch):
+    """A cached pair answers without touching the device, and the caller is told:
+    hit['from_cache'], which locate() copies into its result. GEOVISION_ROMA_CACHE=0
+    runs the matcher again and leaves the cache alone - what bench/search_golden.py
+    --fresh now uses to time a run instead of a disk read."""
+    from geovision import match
+
+    calls = {"load": 0, "match": 0, "search": 0}
+    _stub_matchcl(monkeypatch, tmp_path, calls)
+    q = np.random.default_rng(0).integers(0, 256, (48, 64), dtype=np.uint8)
+    r = np.random.default_rng(1).integers(0, 256, (48, 64), dtype=np.uint8)
+
+    hit: dict = {}
+    match._roma_pairs(q, r, n=5, hit=hit)
+    assert hit == {"from_cache": False} and calls["match"] == 1
+    match._roma_pairs(q, r, n=5, hit=hit)
+    assert hit == {"from_cache": True} and calls == {"load": 1, "match": 1, "search": 0}
+
+    monkeypatch.setenv("GEOVISION_ROMA_CACHE", "0")
+    match._roma_pairs(q, r, n=5, hit=hit)
+    assert hit == {"from_cache": False} and calls["match"] == 2
+    assert len(list((tmp_path / "cache" / "roma").glob("*.npz"))) == 1  # Wrote nothing.
+
+
 def test_roma_pairs_refuses_an_impossible_search(tmp_path, monkeypatch):
     """The search needs the reference to cover the query and pays one run per
     window: a query bigger than the reference, and a reference needing more
@@ -1975,6 +1999,10 @@ def test_locate_roma_recovers_offset(tmp_path, monkeypatch):
     assert r["status"] == "ok", r
     assert r["matcher"] == "roma" and r["inliers"] > 12
     assert abs(r["own_georef_offset_m"] - 3.0) < 0.6
+    assert r["from_cache"] is False  # The device really ran.
+
+    again = match.locate(q, ref, max_px=800, method="roma")
+    assert again["from_cache"] is True and again["inliers"] == r["inliers"]
 
 
 def test_locate_roma_search_recovers_position(tmp_path, monkeypatch):

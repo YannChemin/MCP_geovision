@@ -15,6 +15,7 @@ and falls back to RoMa when SIFT fails or is unsure.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import cv2
@@ -61,8 +62,12 @@ def locate(
         res = _locate_pairs(*_sift_pairs(q, r), q, ref_ds, window, rs, query, "sift")
         tried.append(res)
     if method == "roma" or (method == "auto" and (res["status"] != "ok" or res.get("confidence") == "low")):
+        hit: dict = {}
         try:
-            res = _locate_pairs(*_roma_pairs(q, r), q, ref_ds, window, rs, query, "roma")
+            res = _locate_pairs(*_roma_pairs(q, r, hit=hit), q, ref_ds, window, rs, query, "roma")
+            # An answer from the disk and an answer from the device look alike
+            # here, and the first arrives some hundred times faster. Say which.
+            res["from_cache"] = bool(hit.get("from_cache"))
         except ImportError as exc:
             res = {"status": "failed", "matcher": "roma", "reason": f"RoMa unavailable: {exc}", "enable": _MATCHCL_ENABLE}
         except (OSError, RuntimeError) as exc:
@@ -103,8 +108,13 @@ _MATCHCL_ENABLE = (
 # size needs a fresh load (matchcl's own words, load_matcher_again below).
 _MATCHCL_RELOAD = ("load the matcher again", "load it again")
 
-# One RoMa run per search window, about 10 s each on an integrated GPU: 24
-# windows is a few minutes, past that the reference must be narrowed.
+# One RoMa run per search window, so the window count is the cost: 10-14 s each on
+# an integrated GPU at full clocks. Measured 23 December 2026 on the Iris Xe, five
+# --fresh runs of a four-window search: 41.8 to 56.7 s, the clock at its 1300 MHz
+# ceiling in all five (bench/search_golden.py prints the clock it samples during
+# its own run; that explains a 10x stall when the driver parks at the 100 MHz
+# floor, and not this 35%). 24 windows is 4 to 6 minutes; past that the reference
+# must be narrowed.
 _MATCHCL_WINDOW_BUDGET = 24
 
 
@@ -151,21 +161,39 @@ def _matchcl_call(matcher: str, run):
             _matchcl_forget(matcher)
 
 
-def _roma_pairs(q: np.ndarray, r: np.ndarray, n: int = 5000) -> tuple[np.ndarray, np.ndarray, int]:
+def _roma_cache_on() -> bool:
+    """Whether a RoMa match may be answered from the cache. Read at call time,
+    so a caller can set it after import (``bench/search_golden.py --fresh``).
+    ``GEOVISION_ROMA_CACHE=0`` (or ``false``, ``no``, ``off``, empty) runs the
+    matcher on every call."""
+    return os.environ.get("GEOVISION_ROMA_CACHE", "1").strip().lower() not in ("0", "false", "no", "off", "")
+
+
+def _roma_pairs(q: np.ndarray, r: np.ndarray, n: int = 5000, hit: dict | None = None) -> tuple[np.ndarray, np.ndarray, int]:
     """Dense RoMa matches sampled by certainty, in cells of q and r; cached by
     image content. The matcher runs on the OpenCL device through matchcl: same
     sizes match cell for cell, a smaller query is searched inside the reference
     (one run per window, so a reference much larger than the query is refused
-    until it is narrowed)."""
+    until it is narrowed).
+
+    ``hit``, if given, is filled with ``from_cache``: whether the answer came
+    off the disk instead of the device. A cached pair returns in a tenth of a
+    second, and a caller timing or trusting a match needs to know the matcher
+    never ran."""
     import hashlib
     from math import ceil
 
     from .util import CACHE_DIR
 
+    if hit is not None:
+        hit["from_cache"] = False
+    use_cache = _roma_cache_on()
     key = hashlib.sha1(q.tobytes() + r.tobytes() + bytes(str((q.shape, r.shape, n)), "ascii")).hexdigest()[:16]
     cache = CACHE_DIR / "roma" / f"{key}.npz"
-    if cache.exists():
+    if use_cache and cache.exists():
         z = np.load(cache)
+        if hit is not None:
+            hit["from_cache"] = True
         return z["src"], z["dst"], len(z["src"])
 
     if q.shape[0] > r.shape[0] or q.shape[1] > r.shape[1]:
@@ -179,7 +207,7 @@ def _roma_pairs(q: np.ndarray, r: np.ndarray, n: int = 5000) -> tuple[np.ndarray
     if windows > _MATCHCL_WINDOW_BUDGET:
         raise RuntimeError(
             f"searching a {q.shape[1]}x{q.shape[0]} query inside a {r.shape[1]}x{r.shape[0]} reference needs "
-            f"{windows} windows of about 10 s each: narrow the reference with ref_window_lonlat (ref_bbox "
+            f"{windows} windows of 10-14 s each: narrow the reference with ref_window_lonlat (ref_bbox "
             f"through the tool) to at most {_MATCHCL_WINDOW_BUDGET} windows"
         )
 
@@ -194,8 +222,9 @@ def _roma_pairs(q: np.ndarray, r: np.ndarray, n: int = 5000) -> tuple[np.ndarray
             return src, dst, len(keep)
 
     src, dst, count = _matchcl_call("roma", run)
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    np.savez(cache, src=src, dst=dst)
+    if use_cache:  # A cache the caller turned off is not a place to leave files.
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(cache, src=src, dst=dst)
     return src, dst, count
 
 

@@ -33,8 +33,9 @@ tile, a map tile. It is read, never modified. To get one without a local survey,
 
     python bench/fetch_geopf_ortho.py --lon 5.7573 --lat 43.5452 --grid 6 --out ~/RSDATA/GEO_PF/ortho.tif
 
-Repeat runs are answered from ``~/.cache/geovision/roma`` in 0.1 s; use
-``--fresh`` when the timing is the point.
+Repeat runs are answered from ``~/.cache/geovision/roma`` in 0.1 s (``locate()``
+says so as ``from_cache: true``); use ``--fresh``, which sets
+``GEOVISION_ROMA_CACHE=0``, when the timing is the point.
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -62,7 +63,9 @@ CACHE = Path(os.environ.get("GEOVISION_SEARCH_CACHE", str(Path.home() / ".cache/
 # What a run has to reach. Measured 23 December 2026 with --fresh on the Iris Xe
 # (ceiling 1300 MHz), libmatchcl0 0.1.1, a 50 m chip searched in an 80 x 65 m
 # window of IGN BD ORTHO at 0.2 m resampled to 0.25 m: offset 0.0 m, 834 inliers,
-# 44.6 s for the four windows.
+# 44.6 s for the four windows. The same pair on 0.1.2 reproduced 0.0 m and 834
+# inliers in 43.6 s. Every run prints the clock it got, so a new number arrives
+# with the thing that makes it comparable to this one.
 GOLDEN = {
     # One cell is RES metres, so a metre is four cells: the chip's own
     # georeferencing and the matched footprint agreed inside the first cell.
@@ -165,6 +168,83 @@ def build(rgb: Path, chip: int, res: float) -> tuple[Path, Path, dict]:
     return q_path, ref_path, truth
 
 
+def _act_freq_mhz() -> int | None:
+    """The igpu's clock right now, or None where there is no such file.
+
+    Read it while the work is running: the driver parks the clock at
+    ``gt_min_freq_mhz`` between kernels and the file reads ``0`` when the GPU is
+    idle, so a single read after a run says nothing about the run.
+    """
+    for card in sorted(Path("/sys/class/drm").glob("card[0-9]*/gt_act_freq_mhz")):
+        try:
+            return int(card.read_text().split()[0])
+        except (OSError, IndexError, ValueError):
+            return None
+    return None
+
+
+def _one(name: str) -> str:
+    """gt_min_freq_mhz, gt_max_freq_mhz and whether the charger is online, for
+    the line that explains a timing."""
+    for card in sorted(Path("/sys/class/drm").glob(f"card[0-9]*/{name}")):
+        try:
+            return card.read_text().split()[0]
+        except OSError:
+            return "?"
+    return "?"
+
+
+def _plugged() -> str:
+    for f in sorted(Path("/sys/class/power_supply").glob("AC*/online")):
+        try:
+            return "plugged in" if f.read_text().strip() == "1" else "on battery"
+        except OSError:
+            break
+    return ""
+
+
+def run_timed(fn, *args, **kwargs):
+    """Call ``fn`` with the GPU clock sampled every 0.2 s meanwhile.
+
+    Returns ``(result, seconds, stats)``; ``stats`` is ``{"max": MHz, "median":
+    MHz, "n": samples}``, or None where there is no such file. A timing from this
+    machine means nothing without its clock: the same 200x200 RoMa pair measured
+    8 s in one hour and 84 s in another here, with ``gt_min_freq_mhz`` at 100 and
+    nothing else changed (README: Troubleshooting).
+
+    What this samples explains a 10x stall and not a 30% one. Two runs of this
+    golden on the same pair, both with ``--fresh`` and the same weights: 55.3 s at
+    a median 1300 MHz and 43.3 s at a median 1050 MHz, both peaking at the 1300
+    MHz ceiling - the slower run had the *higher* sampled clock. So take the two
+    numbers as a floor on the machine's state, not as an explanation: repeated
+    timings on this hardware spread by a third with no clock signature, and the
+    RP frequency descriptors (``gt_RP0_freq_mhz``, printed below when they sag) are
+    the other lever, unmeasured here.
+    """
+    seen: list[int] = []
+    stop = threading.Event()
+
+    def sample() -> None:
+        while not stop.is_set():
+            v = _act_freq_mhz()
+            if v is not None:
+                seen.append(v)
+            stop.wait(0.2)
+
+    th = threading.Thread(target=sample, daemon=True)
+    th.start()
+    t0 = time.time()
+    try:
+        res = fn(*args, **kwargs)
+    finally:
+        stop.set()
+        th.join(timeout=2.0)
+    stats = None
+    if seen:
+        stats = {"max": max(seen), "median": int(sorted(seen)[len(seen) // 2]), "n": len(seen)}
+    return res, time.time() - t0, stats
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rgb", default=os.environ.get("GEOVISION_SEARCH_RGB"), help="8-bit RGB raster in a projected CRS")
@@ -199,20 +279,25 @@ def main() -> int:
 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
     if a.fresh:
-        # match.py caches RoMa matches by image content (its own TODO asks for a
-        # switch); a bench must not be timed through that cache, so point the
-        # whole cache folder somewhere temporary before geovision is imported.
-        os.environ["GEOVISION_CACHE"] = str(Path(tempfile.mkdtemp(prefix="geovision-golden-")))
-        print("cache    --fresh: GEOVISION_CACHE points at an empty folder\n")
+        # A cached pair answers in 0.1 s from the disk; time the matcher instead.
+        os.environ["GEOVISION_ROMA_CACHE"] = "0"
+        print("cache    --fresh: GEOVISION_ROMA_CACHE=0, so the matcher really runs\n")
     from geovision import match
 
-    t0 = time.time()
-    res = match.locate(q, r, method="roma")
-    dt = time.time() - t0
+    res, dt, clock = run_timed(match.locate, q, r, method="roma")
     for k in ("status", "matcher", "inliers", "confidence", "own_georef_offset_m", "footprint_width_m", "plausible"):
         if k in res:
             print(f"{k:20} {res[k]}")
     print(f"{'seconds':20} {dt:.1f}")
+    if clock is None:
+        print(f"{'gpu clock':20} not readable (no /sys/class/drm/card*/gt_act_freq_mhz)")
+    else:
+        top_mhz, rp0 = _one("gt_max_freq_mhz"), _one("gt_RP0_freq_mhz")
+        sag = "" if rp0 == top_mhz else f", RP0 sagged to {rp0} MHz"
+        print(
+            f"{'gpu clock':20} median {clock['median']} MHz, peak {clock['max']} MHz in {clock['n']} samples "
+            f"during the run (floor {_one('gt_min_freq_mhz')}, ceiling {top_mhz} MHz{sag}, {_plugged()})"
+        )
     if res.get("status") != "ok":
         print(f"\nfailed: {res.get('reason', res)}")
         return 0 if a.report else 1
@@ -224,7 +309,12 @@ def main() -> int:
     if res.get("inliers", 0) < GOLDEN["min_inliers"]:
         bad.append(f"inliers {res['inliers']} < {GOLDEN['min_inliers']}")
     if dt > GOLDEN["max_seconds"]:
-        bad.append(f"{dt:.0f} s > {GOLDEN['max_seconds']:.0f} s (the clocks, or the window plan)")
+        got = f"the clock ran at a median {clock['median']} MHz (peak {clock['max']})" if clock else "the clock was unreadable"
+        bad.append(
+            f"{dt:.0f} s > {GOLDEN['max_seconds']:.0f} s: {got}, whose floor is "
+            f"{_one('gt_min_freq_mhz')} MHz (echo 400 | sudo tee "
+            "/sys/class/drm/card0/gt_min_freq_mhz, or blame the window plan)"
+        )
     for b in bad:
         print("  golden: " + b, file=sys.stderr)
     return 1 if bad and not a.report else 0
