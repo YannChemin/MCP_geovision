@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geovision-mcp"
+version = "0.1.0"
+description = "Offline MCP server that lets an LLM understand Earth imagery: photos, aerial, satellite, multispectral, hyperspectral, thermal, SAR, DEM and LiDAR"
+readme = "README.md"
+license = "Unlicense"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+# GDAL, rasterio, OpenCV, pyproj, shapely, pyogrio and numpy come from Debian
+# (python3-gdal, python3-opencv, ...): create the venv with
+# --system-site-packages so the GDAL bindings match the system library.
+dependencies = [
+    "mcp>=2,<3",
+    "numpy",
+    "pillow",
+    "exifread",
+    "pyproj",
+    "shapely>=2",
+    "pyogrio",
+    "pyarrow",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "piexif"]
+models = ["transformers"]  # GeoCLIP, StreetCLIP until clipcl (TODO item 16)
+lidar = ["laspy[lazrs]"]
+
+[project.scripts]
+geovision = "geovision.cli:main"
+geovision-mcp = "geovision.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+geovision = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["*_test.py"]
+
+[tool.ruff]
+line-length = 130

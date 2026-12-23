@@ -1,0 +1,143 @@
+{
+ "_note": "Diagnostic absorption and reflectance features (nm). Positions are approximate (+-10 to 20 nm depending on the material and the instrument resolution).",
+ "features": [
+  {
+   "nm": 430,
+   "width": 40,
+   "name": "chlorophyll a/b and carotenoid absorption (blue)",
+   "class": "vegetation"
+  },
+  {
+   "nm": 670,
+   "width": 40,
+   "name": "chlorophyll absorption (red)",
+   "class": "vegetation"
+  },
+  {
+   "nm": 720,
+   "width": 40,
+   "name": "red edge (steep rise to NIR plateau)",
+   "class": "vegetation"
+  },
+  {
+   "nm": 970,
+   "width": 40,
+   "name": "leaf liquid water",
+   "class": "vegetation"
+  },
+  {
+   "nm": 1200,
+   "width": 50,
+   "name": "leaf liquid water",
+   "class": "vegetation"
+  },
+  {
+   "nm": 2100,
+   "width": 60,
+   "name": "cellulose and lignin (dry plant matter)",
+   "class": "vegetation"
+  },
+  {
+   "nm": 760,
+   "width": 10,
+   "name": "O2-A atmospheric band",
+   "class": "atmosphere"
+  },
+  {
+   "nm": 940,
+   "width": 40,
+   "name": "atmospheric water vapour",
+   "class": "atmosphere"
+  },
+  {
+   "nm": 1140,
+   "width": 40,
+   "name": "atmospheric water vapour",
+   "class": "atmosphere"
+  },
+  {
+   "nm": 1400,
+   "width": 80,
+   "name": "atmospheric water vapour (opaque) / OH overtone",
+   "class": "atmosphere"
+  },
+  {
+   "nm": 1900,
+   "width": 100,
+   "name": "atmospheric water vapour (opaque) / molecular water in minerals",
+   "class": "atmosphere"
+  },
+  {
+   "nm": 900,
+   "width": 100,
+   "name": "ferric iron (Fe3+) crystal field: hematite, goethite",
+   "class": "mineral"
+  },
+  {
+   "nm": 1000,
+   "width": 150,
+   "name": "ferrous iron (Fe2+): olivine, pyroxene",
+   "class": "mineral"
+  },
+  {
+   "nm": 2165,
+   "width": 20,
+   "name": "kaolinite doublet (with 2205)",
+   "class": "mineral"
+  },
+  {
+   "nm": 2205,
+   "width": 30,
+   "name": "Al-OH: kaolinite, montmorillonite, muscovite/illite",
+   "class": "mineral"
+  },
+  {
+   "nm": 2250,
+   "width": 30,
+   "name": "Fe-OH: jarosite, chlorite, nontronite (2290)",
+   "class": "mineral"
+  },
+  {
+   "nm": 2320,
+   "width": 20,
+   "name": "carbonate (dolomite)",
+   "class": "mineral"
+  },
+  {
+   "nm": 2340,
+   "width": 30,
+   "name": "carbonate (calcite) / Mg-OH (talc, chlorite, serpentine)",
+   "class": "mineral"
+  },
+  {
+   "nm": 1750,
+   "width": 30,
+   "name": "gypsum (with 1450, 1940)",
+   "class": "mineral"
+  },
+  {
+   "nm": 1730,
+   "width": 30,
+   "name": "C-H stretch overtone: hydrocarbons, plastics",
+   "class": "anthropogenic"
+  },
+  {
+   "nm": 2310,
+   "width": 40,
+   "name": "C-H combination: hydrocarbons, plastics, oil",
+   "class": "anthropogenic"
+  },
+  {
+   "nm": 2300,
+   "width": 100,
+   "name": "methane absorption (plumes), also 1650",
+   "class": "gas"
+  },
+  {
+   "nm": 1650,
+   "width": 30,
+   "name": "methane absorption",
+   "class": "gas"
+  }
+ ]
+}

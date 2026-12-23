@@ -1,0 +1,304 @@
+{
+ "_note": "Filename patterns of common products, and band centre wavelengths (nm).",
+ "patterns": [
+  {
+   "re": "S2[ABC]_MSIL1C",
+   "sensor": "Sentinel-2 MSI L1C (TOA reflectance)",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "S2[ABC]_MSIL2A",
+   "sensor": "Sentinel-2 MSI L2A (surface reflectance)",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "T\\d\\d[A-Z]{3}_\\d{8}T\\d{6}_B(\\d\\d|8A)",
+   "sensor": "Sentinel-2 MSI band file",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "L[CO]0[89]_L[12]",
+   "sensor": "Landsat 8/9 OLI/TIRS",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "L[ET]0[457]_L[12]",
+   "sensor": "Landsat 4-7 TM/ETM+",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "S1[ABCD]_.*_GRD",
+   "sensor": "Sentinel-1 C-band SAR GRD",
+   "modality": "sar",
+   "platform": "satellite"
+  },
+  {
+   "re": "S1[ABCD]_.*_SLC",
+   "sensor": "Sentinel-1 C-band SAR SLC",
+   "modality": "sar_complex",
+   "platform": "satellite"
+  },
+  {
+   "re": "(CAPELLA|ICEYE|UMBRA|TSX|TDX|CSK|CSG|RS2|RCM|ALOS2|SAOCOM|NISAR)",
+   "sensor": "commercial or national SAR mission",
+   "modality": "sar",
+   "platform": "satellite"
+  },
+  {
+   "re": "(?i)((^|[_\\-.])(VV|VH|HH|HV)([_\\-.]|$)|sigma0|sigma_0|gamma0|backscatter)",
+   "sensor": "SAR backscatter (polarisation in the name)",
+   "modality": "sar",
+   "platform": "satellite"
+  },
+  {
+   "re": "EMIT_L[12]",
+   "sensor": "EMIT imaging spectrometer (ISS)",
+   "modality": "hyperspectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "PRS_L[12]",
+   "sensor": "PRISMA imaging spectrometer",
+   "modality": "hyperspectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "ENMAP",
+   "sensor": "EnMAP imaging spectrometer",
+   "modality": "hyperspectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "(TANAGER|tanager)",
+   "sensor": "Planet Tanager imaging spectrometer",
+   "modality": "hyperspectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "(_3B_Analytic|_AnalyticMS|PSScene)",
+   "sensor": "PlanetScope",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "(DIM_PHR|DIM_PNEO|IMG_PHR|IMG_PNEO)",
+   "sensor": "Pleiades / Pleiades Neo",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "(DIM_SPOT|IMG_SPOT)",
+   "sensor": "SPOT 6/7",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "(WV0[1-4]|GE01|QB02)",
+   "sensor": "Maxar WorldView / GeoEye / QuickBird",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "(VNP46|VJ146|DNB)",
+   "sensor": "VIIRS Day/Night Band (night lights)",
+   "modality": "night_lights",
+   "platform": "satellite"
+  },
+  {
+   "re": "(MOD09|MYD09|MOD13|MCD43)",
+   "sensor": "MODIS",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "AST_L1",
+   "sensor": "ASTER",
+   "modality": "multispectral",
+   "platform": "satellite"
+  },
+  {
+   "re": "(Copernicus_DSM|SRTM|ASTGTM|NASADEM|ALOS_World3D|AW3D30|_DEM|_DSM|_DTM|_MNT|_MNS|RGEALTI)",
+   "sensor": "elevation model",
+   "modality": "dem",
+   "platform": "derived"
+  },
+  {
+   "re": "(ESA_WorldCover|ESRI_LULC|DynamicWorld|CORINE|CLC20)",
+   "sensor": "land cover map",
+   "modality": "thematic_map",
+   "platform": "derived"
+  },
+  {
+   "re": "LHD_.*_MNT_",
+   "sensor": "IGN LiDAR HD terrain model (MNT, bare ground, IGN69 heights)",
+   "modality": "dem",
+   "platform": "derived"
+  },
+  {
+   "re": "LHD_.*_MNS_",
+   "sensor": "IGN LiDAR HD surface model (MNS, top of canopy and roofs, IGN69 heights)",
+   "modality": "dem",
+   "platform": "derived"
+  },
+  {
+   "re": "LHD_.*_MNH_",
+   "sensor": "IGN LiDAR HD height model (MNH = MNS - MNT, height above ground)",
+   "modality": "dem",
+   "platform": "derived"
+  },
+  {
+   "re": "(LHD_|lidarhd|LIDARHD)",
+   "sensor": "IGN LiDAR HD derived raster (point clouds are recognised by their .laz extension)",
+   "modality": "dem",
+   "platform": "derived"
+  }
+ ],
+ "bands_nm": {
+  "sentinel2": {
+   "B01": 443,
+   "B02": 490,
+   "B03": 560,
+   "B04": 665,
+   "B05": 705,
+   "B06": 740,
+   "B07": 783,
+   "B08": 842,
+   "B8A": 865,
+   "B09": 945,
+   "B10": 1375,
+   "B11": 1610,
+   "B12": 2190
+  },
+  "landsat89": {
+   "B1": 443,
+   "B2": 482,
+   "B3": 562,
+   "B4": 655,
+   "B5": 865,
+   "B6": 1609,
+   "B7": 2201,
+   "B8": 590,
+   "B9": 1373,
+   "B10": 10895,
+   "B11": 12005
+  },
+  "landsat457": {
+   "B1": 485,
+   "B2": 560,
+   "B3": 660,
+   "B4": 830,
+   "B5": 1650,
+   "B6": 11450,
+   "B7": 2215,
+   "B8": 710
+  },
+  "micasense_rededge": {
+   "Blue": 475,
+   "Green": 560,
+   "Red": 668,
+   "Red edge": 717,
+   "NIR": 842,
+   "LWIR": 11000
+  },
+  "parrot_sequoia": {
+   "Green": 550,
+   "Red": 660,
+   "Red edge": 735,
+   "NIR": 790
+  },
+  "dji_p4m": {
+   "Blue": 450,
+   "Green": 560,
+   "Red": 650,
+   "Red edge": 730,
+   "NIR": 840
+  },
+  "dji_mavic3m": {
+   "Green": 560,
+   "Red": 650,
+   "Red edge": 730,
+   "NIR": 860
+  }
+ },
+ "thermal_cameras": [
+  "FLIR",
+  "XT2",
+  "XT ",
+  "H20T",
+  "H20N",
+  "H30T",
+  "M2EA",
+  "MAVIC2-ENTERPRISE-ADVANCED",
+  "M30T",
+  "M3T",
+  "ZH20T",
+  "ZH30T",
+  "Vue Pro",
+  "Boson",
+  "Tau",
+  "Lepton",
+  "WIRIS",
+  "Workswell",
+  "Altum",
+  "TeAx",
+  "InfraTec",
+  "Optris",
+  "Seek",
+  "HIKMICRO",
+  "InfiRay"
+ ],
+ "multispectral_cameras": [
+  "Sequoia",
+  "RedEdge",
+  "Altum",
+  "P4 Multispectral",
+  "M3M",
+  "Mavic 3M",
+  "Survey3",
+  "Sentera",
+  "Micasense",
+  "MicaSense",
+  "Agrowing",
+  "Tetracam",
+  "MAIA"
+ ],
+ "thermal_core_sizes": [
+  [
+   640,
+   512
+  ],
+  [
+   336,
+   256
+  ],
+  [
+   160,
+   120
+  ],
+  [
+   320,
+   256
+  ],
+  [
+   384,
+   288
+  ],
+  [
+   640,
+   480
+  ],
+  [
+   1280,
+   1024
+  ],
+  [
+   80,
+   60
+  ]
+ ]
+}

@@ -1,0 +1,348 @@
+{
+ "_note": "Heuristic clues for locating a ground-level photo. Each is a hint, never proof; combine several and say which ones you used.",
+ "left_hand_traffic_iso2": [
+  "AG",
+  "AI",
+  "AU",
+  "BB",
+  "BD",
+  "BM",
+  "BN",
+  "BS",
+  "BT",
+  "BW",
+  "CY",
+  "DM",
+  "FJ",
+  "FK",
+  "GB",
+  "GD",
+  "GG",
+  "GY",
+  "HK",
+  "ID",
+  "IE",
+  "IM",
+  "IN",
+  "JE",
+  "JM",
+  "JP",
+  "KE",
+  "KI",
+  "KN",
+  "KY",
+  "LC",
+  "LK",
+  "LS",
+  "MO",
+  "MS",
+  "MT",
+  "MU",
+  "MV",
+  "MW",
+  "MY",
+  "MZ",
+  "NA",
+  "NP",
+  "NR",
+  "NZ",
+  "PG",
+  "PK",
+  "PN",
+  "SB",
+  "SC",
+  "SG",
+  "SH",
+  "SR",
+  "SZ",
+  "TC",
+  "TH",
+  "TL",
+  "TO",
+  "TT",
+  "TV",
+  "TZ",
+  "UG",
+  "VC",
+  "VG",
+  "VI",
+  "WS",
+  "ZA",
+  "ZM",
+  "ZW"
+ ],
+ "scripts": {
+  "CYRILLIC": [
+   "RU",
+   "UA",
+   "BY",
+   "BG",
+   "RS",
+   "MK",
+   "KZ",
+   "KG",
+   "TJ",
+   "MN",
+   "ME",
+   "BA"
+  ],
+  "ARABIC": [
+   "SA",
+   "AE",
+   "EG",
+   "MA",
+   "DZ",
+   "TN",
+   "IQ",
+   "SY",
+   "JO",
+   "LB",
+   "OM",
+   "YE",
+   "QA",
+   "KW",
+   "BH",
+   "LY",
+   "SD",
+   "IR (Persian)",
+   "AF (Dari/Pashto)",
+   "PK (Urdu)"
+  ],
+  "HEBREW": [
+   "IL"
+  ],
+  "GREEK": [
+   "GR",
+   "CY"
+  ],
+  "GEORGIAN": [
+   "GE"
+  ],
+  "ARMENIAN": [
+   "AM"
+  ],
+  "DEVANAGARI": [
+   "IN (Hindi, Marathi)",
+   "NP"
+  ],
+  "BENGALI": [
+   "BD",
+   "IN (West Bengal, Assam, Tripura)"
+  ],
+  "GURMUKHI": [
+   "IN (Punjab)"
+  ],
+  "GUJARATI": [
+   "IN (Gujarat)"
+  ],
+  "ORIYA": [
+   "IN (Odisha)"
+  ],
+  "TAMIL": [
+   "IN (Tamil Nadu)",
+   "LK",
+   "SG",
+   "MY"
+  ],
+  "TELUGU": [
+   "IN (Andhra Pradesh, Telangana)"
+  ],
+  "KANNADA": [
+   "IN (Karnataka)"
+  ],
+  "MALAYALAM": [
+   "IN (Kerala)"
+  ],
+  "SINHALA": [
+   "LK"
+  ],
+  "THAI": [
+   "TH"
+  ],
+  "LAO": [
+   "LA"
+  ],
+  "KHMER": [
+   "KH"
+  ],
+  "MYANMAR": [
+   "MM"
+  ],
+  "TIBETAN": [
+   "CN (Tibet)",
+   "BT",
+   "NP",
+   "IN (Ladakh, Sikkim)"
+  ],
+  "THAANA": [
+   "MV"
+  ],
+  "ETHIOPIC": [
+   "ET",
+   "ER"
+  ],
+  "HANGUL": [
+   "KR",
+   "KP"
+  ],
+  "HIRAGANA": [
+   "JP"
+  ],
+  "KATAKANA": [
+   "JP"
+  ],
+  "CJK": [
+   "CN",
+   "TW",
+   "HK",
+   "MO",
+   "JP",
+   "SG"
+  ],
+  "MONGOLIAN": [
+   "CN (Inner Mongolia)",
+   "MN"
+  ],
+  "TIFINAGH": [
+   "MA",
+   "DZ"
+  ],
+  "CANADIAN SYLLABICS": [
+   "CA (Nunavut, Northern Quebec)"
+  ],
+  "CHEROKEE": [
+   "US (Oklahoma, North Carolina)"
+  ]
+ },
+ "latin_diacritics": {
+  "ß": [
+   "DE",
+   "AT",
+   "CH (rare)"
+  ],
+  "ä ö ü": [
+   "DE",
+   "AT",
+   "CH",
+   "FI",
+   "SE",
+   "EE",
+   "HU (ö ü)",
+   "TR (ö ü)"
+  ],
+  "ł ą ę ś ź ż ń ć": [
+   "PL"
+  ],
+  "ő ű": [
+   "HU"
+  ],
+  "ř ů ě": [
+   "CZ"
+  ],
+  "ľ ĺ ŕ ô": [
+   "SK"
+  ],
+  "ș ț ă â î": [
+   "RO",
+   "MD"
+  ],
+  "ğ ı ş ç": [
+   "TR",
+   "AZ (ğ ş ç ə)"
+  ],
+  "ə": [
+   "AZ"
+  ],
+  "ñ": [
+   "ES",
+   "MX",
+   "AR",
+   "CO",
+   "CL",
+   "PE",
+   "PH (place names)"
+  ],
+  "ã õ ç": [
+   "PT",
+   "BR"
+  ],
+  "å": [
+   "SE",
+   "NO",
+   "DK",
+   "FI"
+  ],
+  "ø æ": [
+   "NO",
+   "DK"
+  ],
+  "ð þ": [
+   "IS",
+   "FO (ð)"
+  ],
+  "ė ų į ū č š ž": [
+   "LT"
+  ],
+  "ā ē ī ū ķ ļ ņ ģ": [
+   "LV"
+  ],
+  "õ ä ö ü š ž": [
+   "EE"
+  ],
+  "đ": [
+   "HR",
+   "BA",
+   "RS",
+   "ME",
+   "VN"
+  ],
+  "č ć š ž đ": [
+   "HR",
+   "BA",
+   "RS (Latin)",
+   "SI (no ć đ)",
+   "ME"
+  ],
+  "ơ ư ạ ả ấ ầ ẩ ậ ắ ặ ế ệ ố ộ ớ ợ ụ ứ ự": [
+   "VN"
+  ],
+  "ë": [
+   "AL",
+   "XK",
+   "NL (names)",
+   "LU"
+  ],
+  "ŵ ŷ": [
+   "GB (Wales)"
+  ],
+  "ĉ ĝ ĥ ĵ ŝ ŭ": [
+   "Esperanto (no country)"
+  ]
+ },
+ "visual_clue_checklist": [
+  "Sun: compare shadow azimuth and length with sun_position for the candidate place and time; the sun is in the south at noon north of the Tropic of Cancer and in the north south of the Tropic of Capricorn.",
+  "Driving side and traffic signs (shape, colour of warning signs: yellow diamond in the Americas, Australia and parts of Asia; red-bordered triangle in Europe, Africa and much of Asia).",
+  "Road markings: yellow centre lines (Americas, Norway, Finland with variations, Spain for temporary works), white dashed elsewhere.",
+  "Licence plates: shape, colour (yellow rear plates in GB, NL, LU; EU blue strip; long narrow EU vs square US plates).",
+  "Utility poles: concrete vs wood, crossbar shapes, transformer cans; overhead vs buried cables.",
+  "Bollards, guardrails, kerb painting (black-and-white or red-and-white kerbs), road reflectors.",
+  "Script and language on signs, shop fronts, telephone numbers (country calling code, number length), domain names (.de, .fr, ...), currency symbols and prices.",
+  "Architecture: roof material and pitch, building height, colours, balconies, satellite dishes, water tanks on roofs (common in the Middle East, India, Latin America, Africa).",
+  "Vegetation: palms, eucalyptus, conifers, rice paddies, vineyards, olive groves, crop phenology versus date.",
+  "Soil colour: red lateritic soils (tropics, Brazil, Australia, Africa), white limestone, black volcanic soils.",
+  "Terrain and sky: mountain profile, snowline altitude, haze, dust, cloud types.",
+  "Vehicles: brands and models, taxis colour, tuk-tuks, minibuses, left/right steering wheel.",
+  "Infrastructure: rail gauge and catenary type, power pylon design, street lights, road surface.",
+  "People: clothing and uniforms only at the level of regional custom; never try to identify a private individual."
+ ],
+ "overhead_clue_checklist": [
+  "Scale first: use the ground sampling distance (GSD) to size objects before naming them.",
+  "Shadows give height and sun azimuth; sun azimuth plus acquisition time constrains latitude and hemisphere.",
+  "Field patterns: centre-pivot circles (arid irrigated areas), long strip fields (former open-field systems, Eastern Europe), bocage hedgerows (western France, Brittany, Normandy), rice paddies with bunds (monsoon Asia), terraced slopes.",
+  "Settlement morphology: grid plans (Americas, colonial towns), organic medieval cores (Europe, MENA), informal settlements with dense small roofs, compounds with walls (Sahel, Arabian Peninsula).",
+  "Roofs: red tiles (Mediterranean), grey slate (Atlantic Europe), corrugated metal (tropics, informal settlements), flat concrete roofs with water tanks (MENA, South Asia).",
+  "Industrial signatures: floating-roof storage tanks (oil terminals), cooling towers (thermal and nuclear power), slag heaps, settling ponds (mining, wastewater), conveyors, flare stacks.",
+  "Transport: runway markings and orientation (runway numbers are magnetic headings / 10), port quays and cranes, rail yards, motorway interchange design.",
+  "Water colour and texture: sediment plumes, algal blooms, aquaculture cages, salt pans (rectangular ponds in different colours), oil slicks (smooth dark patches in SAR)."
+ ]
+}

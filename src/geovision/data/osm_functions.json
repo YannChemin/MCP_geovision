@@ -1,0 +1,222 @@
+{
+ "_note": "Functions of places and infrastructure: OSM tags to query, and what they look like from above. Overhead signatures are interpretation hints.",
+ "functions": {
+  "power_generation": {
+   "osm": [
+    "power=plant",
+    "power=generator"
+   ],
+   "overhead": "Cooling towers, chimneys, coal yards, turbine halls; solar farms are dark regular arrays; wind turbines cast long thin shadows with three-blade rotors."
+  },
+  "power_grid": {
+   "osm": [
+    "power=substation",
+    "power=line",
+    "power=tower",
+    "power=transformer"
+   ],
+   "overhead": "Fenced gravel yards with transformers and gantries; pylon lines with regular spacing and cleared corridors."
+  },
+  "solar": {
+   "osm": [
+    "generator:source=solar",
+    "plant:source=solar"
+   ],
+   "overhead": "Dark blue/black rectangular panel rows, regular inter-row spacing, often south-facing (north-facing in the southern hemisphere)."
+  },
+  "wind": {
+   "osm": [
+    "generator:source=wind",
+    "plant:source=wind"
+   ],
+   "overhead": "Small pads with access tracks; tall shadows; spacing of 3 to 10 rotor diameters."
+  },
+  "oil_gas": {
+   "osm": [
+    "industrial=refinery",
+    "man_made=storage_tank",
+    "man_made=petroleum_well",
+    "pipeline=substation",
+    "man_made=pumpjack",
+    "industrial=oil",
+    "industrial=gas"
+   ],
+   "overhead": "Circular storage tanks (floating roofs show inner shadow crescents), flare stacks, process units with dense piping, well pads (square gravel pads with access roads)."
+  },
+  "port_maritime": {
+   "osm": [
+    "landuse=port",
+    "harbour=*",
+    "industrial=port",
+    "man_made=pier",
+    "man_made=breakwater",
+    "seamark:type=*"
+   ],
+   "overhead": "Quays with gantry cranes, container stacks in colour mosaics, bulk stockpiles, dry docks, breakwaters."
+  },
+  "aviation": {
+   "osm": [
+    "aeroway=aerodrome",
+    "aeroway=runway",
+    "aeroway=apron",
+    "aeroway=hangar",
+    "aeroway=helipad"
+   ],
+   "overhead": "Runway with threshold and touchdown markings and numbers, taxiways, aprons with parked aircraft, hangars."
+  },
+  "rail": {
+   "osm": [
+    "railway=rail",
+    "railway=station",
+    "railway=yard",
+    "railway=depot"
+   ],
+   "overhead": "Parallel tracks with ballast, gentle curves, yards with fan-shaped switches, catenary masts."
+  },
+  "roads": {
+   "osm": [
+    "highway=motorway",
+    "highway=trunk",
+    "highway=primary",
+    "bridge=yes",
+    "tunnel=yes",
+    "highway=motorway_junction"
+   ],
+   "overhead": "Interchange geometry (cloverleaf, diamond, stack), toll plazas, service areas."
+  },
+  "water_infrastructure": {
+   "osm": [
+    "man_made=wastewater_plant",
+    "man_made=water_works",
+    "waterway=dam",
+    "man_made=reservoir_covered",
+    "man_made=water_tower",
+    "landuse=reservoir",
+    "waterway=canal"
+   ],
+   "overhead": "Circular clarifiers and rectangular aeration basins (wastewater); dams with spillways; canals with straight embankments."
+  },
+  "mining_quarry": {
+   "osm": [
+    "landuse=quarry",
+    "industrial=mine",
+    "man_made=mineshaft",
+    "landuse=landfill"
+   ],
+   "overhead": "Benched open pits, haul roads, tailings ponds with coloured water, conveyor lines, stockpiles."
+  },
+  "industry_manufacturing": {
+   "osm": [
+    "landuse=industrial",
+    "industrial=*",
+    "man_made=works",
+    "building=industrial",
+    "building=warehouse"
+   ],
+   "overhead": "Large flat roofs, loading docks, truck parking, rail sidings."
+  },
+  "agriculture": {
+   "osm": [
+    "landuse=farmland",
+    "landuse=orchard",
+    "landuse=vineyard",
+    "landuse=greenhouse_horticulture",
+    "landuse=meadow",
+    "landuse=farmyard",
+    "landuse=aquaculture",
+    "man_made=silo"
+   ],
+   "overhead": "Field mosaics, centre pivots, greenhouses (bright white or reflective rows), orchards in regular dot grids, feedlots, fish ponds."
+  },
+  "forestry_nature": {
+   "osm": [
+    "landuse=forest",
+    "natural=wood",
+    "boundary=protected_area",
+    "leisure=nature_reserve"
+   ],
+   "overhead": "Continuous canopy texture, clear-cut blocks with logging roads, plantations in regular rows."
+  },
+  "telecom_data": {
+   "osm": [
+    "man_made=mast",
+    "man_made=tower + tower:type=communication",
+    "telecom=data_center",
+    "man_made=antenna",
+    "man_made=satellite_dish"
+   ],
+   "overhead": "Lattice towers with long shadows, large satellite dishes (ground stations), windowless large buildings with rooftop chillers and generators (data centres)."
+  },
+  "military_security": {
+   "osm": [
+    "landuse=military",
+    "military=*",
+    "barrier=fence",
+    "landuse=military + military=airfield/naval_base/range/barracks"
+   ],
+   "overhead": "Perimeter fences with patrol roads, revetments, hardened aircraft shelters, ammunition storage bunkers in dispersed patterns, firing ranges."
+  },
+  "religion_culture": {
+   "osm": [
+    "amenity=place_of_worship",
+    "historic=*",
+    "tourism=museum",
+    "heritage=*"
+   ],
+   "overhead": "Distinct roof forms (domes, minarets, cruciform plans), forecourts, cemeteries (regular small plots)."
+  },
+  "health_education": {
+   "osm": [
+    "amenity=hospital",
+    "healthcare=*",
+    "amenity=school",
+    "amenity=university"
+   ],
+   "overhead": "Helipads on hospital roofs; school sports grounds and running tracks."
+  },
+  "commerce": {
+   "osm": [
+    "shop=*",
+    "landuse=retail",
+    "amenity=marketplace",
+    "shop=mall"
+   ],
+   "overhead": "Large car parks surrounding big-box buildings; market stalls with tarpaulins."
+  },
+  "residential": {
+   "osm": [
+    "landuse=residential",
+    "building=house",
+    "building=apartments",
+    "place=*"
+   ],
+   "overhead": "Repeated houses with gardens (suburbs), tower blocks with shadows, informal dense roofs."
+  },
+  "sports_leisure": {
+   "osm": [
+    "leisure=stadium",
+    "leisure=pitch",
+    "leisure=golf_course",
+    "leisure=swimming_pool",
+    "leisure=marina"
+   ],
+   "overhead": "Oval tracks, pitch markings, golf fairways and greens with bunkers, blue pools."
+  },
+  "waste": {
+   "osm": [
+    "landuse=landfill",
+    "amenity=recycling",
+    "amenity=waste_transfer_station"
+   ],
+   "overhead": "Bare, terraced mounds with leachate ponds and truck tracks."
+  },
+  "emergency_disaster": {
+   "osm": [
+    "emergency=*",
+    "amenity=fire_station",
+    "amenity=shelter"
+   ],
+   "overhead": "Burn scars, flood extents (smooth dark in SAR), debris fields, tent camps in regular grids."
+  }
+ }
+}

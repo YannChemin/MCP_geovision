@@ -1,0 +1,34 @@
+{
+ "_note": "ASPRS LAS 1.4 point classes (R13/R14) and the extra classes of IGN LiDAR HD (France).",
+ "classes": {
+  "0": "created, never classified",
+  "1": "unclassified",
+  "2": "ground",
+  "3": "low vegetation",
+  "4": "medium vegetation",
+  "5": "high vegetation",
+  "6": "building",
+  "7": "low point (noise)",
+  "8": "model key-point / reserved",
+  "9": "water",
+  "10": "rail",
+  "11": "road surface",
+  "12": "overlap / reserved",
+  "13": "wire guard (shield)",
+  "14": "wire conductor (phase)",
+  "15": "transmission tower",
+  "16": "wire-structure connector (insulator)",
+  "17": "bridge deck",
+  "18": "high noise",
+  "19": "overhead structure",
+  "20": "ignored ground",
+  "21": "snow",
+  "22": "temporal exclusion"
+ },
+ "ign_lidarhd_extra": {
+  "64": "sursol perenne (permanent above-ground objects)",
+  "65": "artefacts",
+  "66": "virtual points (synthetic)",
+  "67": "miscellaneous built structures"
+ }
+}
