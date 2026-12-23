@@ -113,7 +113,7 @@ one run, when you choose to run it:
 ./install_tools.sh --list      # the repositories and the group each belongs to
 ./install_tools.sh --dry-run   # the commands it would run
 ./install_tools.sh             # apt, clones, .deb builds, PDAL, GRASS addons, geovision
-./install_tools.sh --only python   # transformers + tokenizers for GeoCLIP (needs Rust)
+./install_tools.sh --only refs     # the reference clones (ports' tests, provenance)
 ```
 
 It asks before `sudo apt install` (`--yes` does not), clones only what is
@@ -145,6 +145,9 @@ Sources, cloned into `~/dev` (`git clone <URL> ~/dev/<name>`):
 | sam3 | https://github.com/facebookresearch/sam3 | SAM 3 reference |
 | delineate_opencl | https://github.com/YannChemin/delineate_opencl | field boundaries (Delineate Anything) |
 | Delineate-Anything | https://github.com/Lavreniuk/Delineate-Anything | Delineate Anything reference |
+| **Matching and geolocation (OpenCL)** | | |
+| matching_opencl | https://github.com/YannChemin/matching_opencl | `matchcl`: RoMa, Efficient LoFTR and DISK dense matching on OpenCL - the `locate_in_reference` tool. Packages `matchcl`, `libmatchcl0`, `libmatchcl-dev`, `python3-matchcl`, **0.1.1 or later** (0.1.0 has no `matchcl_search`, so no chip-in-scene search). Weights: `matchcl fetch roma`, `~/models/roma` |
+| clip_opencl | https://github.com/YannChemin/clip_opencl | `clipcl`: GeoCLIP GPS priors and StreetCLIP zero-shot labels on OpenCL - the `geolocate_prior` and `rank_captions` tools. Packages `clipcl`, `libclipcl0`, `libclipcl-dev`, `python3-clipcl`, 0.1.0 or later (StreetCLIP optional, CC-BY-NC-4.0). Weights: `clipcl fetch`, `~/models/geoclip` |
 | **Model ports (OpenCL), not published yet** | | |
 | flairhub_opencl | https://github.com/YannChemin/flairhub_opencl | `flairhubcl`: IGN FLAIR-HUB land cover, the `land_cover` tool (0.1.1 or later recommended) |
 | FLAIR-HUB | https://github.com/IGNF/FLAIR-HUB | FLAIR-HUB reference |
@@ -169,14 +172,12 @@ Sources, cloned into `~/dev` (`git clone <URL> ~/dev/<name>`):
 | i.hyper.lib_gsti | https://github.com/YannChemin/i.hyper.lib_gsti | spectral library: GSTI leaf traits |
 | i.hyper.speclookup | https://github.com/YannChemin/i.hyper.speclookup | lookup over the shared spectral store |
 | openspeclib | https://github.com/null-jones/openspeclib | validated spectral library store |
-| **Python models (optional, `--only python`)** | | |
-| geo-clip | https://github.com/VicenteVivan/geo-clip | GeoCLIP photo geolocation |
-| clip-vit-large-patch14 | https://github.com/ourml/clip-vit-large-patch14 | CLIP ViT-L/14 files for GeoCLIP (`model.safetensors`, 1.7 GB, fetched apart) |
-| transformers | https://github.com/huggingface/transformers | GeoCLIP, StreetCLIP (tag v5.27.1) |
-| tokenizers | https://github.com/huggingface/tokenizers | needed by transformers (tag v0.23.3) |
-| RoMa | https://github.com/Parskatt/RoMa | dense matching of a photo to reference imagery |
-| RoMaV2 | https://github.com/Parskatt/RoMaV2 | dense matching, version 2 |
-| MatchAnything | https://github.com/zju3dv/MatchAnything | cross-modality matching (optical-SAR, thermal, map) |
+| **Reference clones (`--only refs`, cloned for provenance and the ports' own tests, never imported by geovision)** | | |
+| geo-clip | https://github.com/VicenteVivan/geo-clip | GeoCLIP: the network `clipcl` was ported from (its weights come from `clipcl fetch`) |
+| clip-vit-large-patch14 | https://github.com/ourml/clip-vit-large-patch14 | CLIP ViT-L/14 files `clipcl` reads (`model.safetensors`, 1.7 GB) |
+| RoMa | https://github.com/Parskatt/RoMa | the dense matcher `matchcl` was ported from (weights: `matchcl fetch roma`) |
+| RoMaV2 | https://github.com/Parskatt/RoMaV2 | dense matching, version 2 (the refiners `matchcl` carries) |
+| MatchAnything | https://github.com/zju3dv/MatchAnything | cross-modality matching (optical-SAR, thermal, map): the Efficient LoFTR weights `matchcl fetch eloftr` downloads |
 | olmoearth_pretrain | https://github.com/allenai/olmoearth_pretrain | OlmoEarth foundation model |
 | olmoearth_projects | https://github.com/allenai/olmoearth_projects | OlmoEarth fine-tuned heads |
 | MAESTRO | https://github.com/IGNF/MAESTRO | MAESTRO reference |
@@ -288,9 +289,7 @@ answers (the paper's Qwen2.5-7B-Instruct: 64.9, 51.0, 20.1; 29.3/34.0/36.0, 7.3 
 
 ## Scope
 
-Places, landscapes, infrastructure, land use and events. The server
-instructions tell the LLM not to use it to locate private individuals from
-their personal photos.
+Places, landscapes, infrastructure, land use and events.
 
 ## Licence
 

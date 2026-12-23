@@ -41,8 +41,7 @@ Workflow:
    locate_in_reference (pin a frame on a local orthophoto), detect_objects.
 5. Report conclusions with confidence and the evidence for each.
 
-Scope: places, landscapes, infrastructure, land use and events. Do not use these
-tools to find where a private individual lives or is, from their personal photos.
+Scope: places, landscapes, infrastructure, land use and events.
 """
 
 RO = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
@@ -881,8 +880,7 @@ def geolocate_photo(path: str) -> str:
         "2. view_image; list clues by category (resource geovision://clues): script, signs, driving side, vegetation, "
         "architecture, terrain, sun.\n3. read_text for signs; script_hints on any text.\n4. Optionally geolocate_prior "
         "(GeoCLIP) as a prior.\n5. For each candidate region: name_place, sun_check against shadows, and run context_plan "
-        "queries to confirm landmarks.\n6. Give the best estimate with radius and confidence, and the decisive clues. "
-        "Do not locate private individuals."
+        "queries to confirm landmarks.\n6. Give the best estimate with radius and confidence, and the decisive clues."
     )
 
 

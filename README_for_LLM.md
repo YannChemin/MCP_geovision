@@ -46,15 +46,13 @@ plus local data and model weights.
    rests on and a confidence.
 4. **Fail loudly, never guess silently.** Undeclared fill, saturation,
    atmospheric residuals and implausible detections are reported as such.
-5. **Places, not people.** The server is not for locating private individuals
-   from personal photos.
-6. **YOLO goes through `yolocl` (OpenCL)**: source
+5. **YOLO goes through `yolocl` (OpenCL)**: source
    https://github.com/yannchemin/yolo_opencl (clone `~/dev/yolo_opencl`), Debian
    packages `yolocl`, `libyolocl0`, `libyolocl-dev` 0.1.0. No Ultralytics
    fallback (removed 18 December 2026, TODO item 13). **Delineate Anything**
    (field-parcel delineation) runs through `delineatecl` (`delineate.py`,
    `~/dev/delineate_opencl`; TODO item 14), also with no PyTorch fallback.
-7. **Progress reporting** for long jobs goes to MetaMonitor
+6. **Progress reporting** for long jobs goes to MetaMonitor
    (https://github.com/YannChemin/MetaMonitor), for example
    `catalog.build` writes a slot.
 
