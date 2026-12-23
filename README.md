@@ -287,6 +287,34 @@ paper's gpt-4o-mini). With qwen2.5:7b as agent (21 December 2026): step mode
 97.1, 87.9, 28.9; end to end, tool-name F1 84.6/81.2/81.1 and 11.7 % of
 answers (the paper's Qwen2.5-7B-Instruct: 64.9, 51.0, 20.1; 29.3/34.0/36.0, 7.3 %).
 
+## Golden checks on real imagery
+
+Two bench scripts re-measure the matching path end to end. They are run by hand,
+not by `pytest`, because they take minutes and want imagery on disk.
+
+```bash
+cd bench
+# 1. a mosaic of IGN BD ORTHO over any place: keyless WMTS, no account, 0.2 m tiles
+python3 fetch_geopf_ortho.py --lon 5.7573 --lat 43.5452 --grid 6 --out ~/RSDATA/GEO_PF/ortho.tif
+# 2. cut a 50 m chip and an 80 x 65 m window out of it at 0.25 m and search
+python3 search_golden.py --rgb ~/RSDATA/GEO_PF/ortho.tif --fresh
+```
+
+`fetch_geopf_ortho.py` reads the service's own `GetCapabilities` for the tile
+grid (`HR.ORTHOIMAGERY.ORTHOPHOTOS.L93`, a Lambert-93 matrix, so no Mercator
+re-projection), fetches a bounded grid of tiles and writes one georeferenced
+GeoTIFF. It needs no key; the portal's own department download of the same
+imagery is a 30 GB 7-part archive, which is why a tile grid is used for a 300 m
+golden. The imagery is IGN, licence Ouverte: keep it local.
+
+`search_golden.py` picks the window origin by texture on a fixed lattice, writes
+the chip and the window, reads the truth back from the two files' own
+geotransforms rather than assuming it, and searches the chip with RoMa. Measured
+23 December 2026 (Iris Xe, libmatchcl0 0.1.1, 0.25 m cells, four windows):
+**0.0 m** offset against the chip's own georeferencing, 834 inliers, 43-45 s.
+Use `--fresh`: `locate` caches matches by image content, so a repeat run is
+answered in 0.1 s without touching the GPU.
+
 ## Scope
 
 Places, landscapes, infrastructure, land use and events.
@@ -321,6 +349,10 @@ contiguous / strided / contiguous runs of the same pair measured 18.5 / 12.2 /
 **A matcher answers "load the matcher again".** A matcher keeps the geometry its
 first run fixed. geovision drops the cached one and loads a fresh matcher, so
 this is only visible if it calls the tools itself; run the command again.
+
+**`bench/search_golden.py` reports 0.0 s.** It is not a timing failure: `locate`
+caches RoMa matches by image content in `~/.cache/geovision/roma`, so the second
+run on an unchanged pair never reaches the GPU. Pass `--fresh`.
 
 ## Licence
 

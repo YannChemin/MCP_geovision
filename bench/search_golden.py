@@ -20,13 +20,21 @@ numbers below, with the date.
 
 Usage::
 
-    python bench/search_golden.py --rgb MAP.tif            # run and check
-    python bench/search_golden.py --rgb MAP.tif --report   # print, never fail
-    python bench/search_golden.py --rgb MAP.tif --chip 120 # other chip size
+    python bench/search_golden.py --rgb MAP.tif             # run and check
+    python bench/search_golden.py --rgb MAP.tif --fresh     # time the matcher, not its cache
+    python bench/search_golden.py --rgb MAP.tif --report    # print, never fail
+    python bench/search_golden.py --rgb MAP.tif --chip 120  # other chip size
+    python bench/search_golden.py --rgb MAP.tif --build-only  # write the pair, run nothing
 
 ``--rgb`` (or ``GEOVISION_SEARCH_RGB``) wants an 8-bit RGB raster in a projected
 CRS, with at least a few hundred metres of texture on one grid: an orthophoto
-tile, a map tile. It is read, never modified.
+tile, a map tile. It is read, never modified. To get one without a local survey,
+``bench/fetch_geopf_ortho.py`` pulls a mosaic of IGN BD ORTHO (no key):
+
+    python bench/fetch_geopf_ortho.py --lon 5.7573 --lat 43.5452 --grid 6 --out ~/RSDATA/GEO_PF/ortho.tif
+
+Repeat runs are answered from ``~/.cache/geovision/roma`` in 0.1 s; use
+``--fresh`` when the timing is the point.
 """
 
 from __future__ import annotations
@@ -34,6 +42,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -50,10 +59,19 @@ CHIP_IN_REF = (70, 30)  # the chip's true column and row inside that window
 GRID = 40  # metres: how coarsely the window's origin is searched for texture
 CACHE = Path(os.environ.get("GEOVISION_SEARCH_CACHE", str(Path.home() / ".cache/geovision/bench/search_golden")))
 
-# Fill these in with --report on the map you use, then keep them: they are what
-# makes a later library change visible. One cell is RES metres, so the offset
-# tolerance below is a few cells at 0.25 m.
-GOLDEN = {"max_offset_m": 4 * RES, "min_inliers": 200, "max_seconds": 300.0}
+# What a run has to reach. Measured 23 December 2026 with --fresh on the Iris Xe
+# (ceiling 1300 MHz), libmatchcl0 0.1.1, a 50 m chip searched in an 80 x 65 m
+# window of IGN BD ORTHO at 0.2 m resampled to 0.25 m: offset 0.0 m, 834 inliers,
+# 44.6 s for the four windows.
+GOLDEN = {
+    # One cell is RES metres, so a metre is four cells: the chip's own
+    # georeferencing and the matched footprint agreed inside the first cell.
+    "max_offset_m": 4 * RES,
+    "min_inliers": 200,  # what the certainty filter keeps varies with the map's texture
+    # Only meaningful with --fresh: a repeated pair is served from
+    # ~/.cache/geovision/roma and comes back in 0.1 s without running the matcher.
+    "max_seconds": 300.0,
+}
 
 
 def gray_overview(path: Path, wide: int = 2000):
@@ -154,6 +172,11 @@ def main() -> int:
     ap.add_argument("--res", type=float, default=RES, help="cell size of the pair in metres (default %(default)s)")
     ap.add_argument("--report", action="store_true", help="print the numbers, never fail")
     ap.add_argument("--build-only", action="store_true", help="write the pair and print its geometry, run nothing")
+    ap.add_argument(
+        "--fresh",
+        action="store_true",
+        help="run the matcher instead of reusing its cached answer: without it a repeated run is served from ~/.cache/geovision/roma and reports 0.0 s",
+    )
     a = ap.parse_args()
 
     if not a.rgb:
@@ -175,6 +198,12 @@ def main() -> int:
         return 0
 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    if a.fresh:
+        # match.py caches RoMa matches by image content (its own TODO asks for a
+        # switch); a bench must not be timed through that cache, so point the
+        # whole cache folder somewhere temporary before geovision is imported.
+        os.environ["GEOVISION_CACHE"] = str(Path(tempfile.mkdtemp(prefix="geovision-golden-")))
+        print("cache    --fresh: GEOVISION_CACHE points at an empty folder\n")
     from geovision import match
 
     t0 = time.time()
