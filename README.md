@@ -215,8 +215,8 @@ Object detection uses the first available of:
    unknown. The command is
    `{exe} -m {model} -f json -c {conf} -q {extra} {image}`
    (override with `GEOVISION_YOLOCL_ARGS`); the OpenCL device follows
-   `YOLOCL_DEVICE`. On the Iris Xe each model takes 0.2 to 0.6 s on a
-   1920 x 1080 photo;
+   `YOLOCL_DEVICE`. On the Iris Xe at full clocks each model takes 0.2 to 0.6 s
+   on a 1920 x 1080 photo;
 2. none: the answer names the packages to install (`yolocl`,
    `yolocl-export`) and the rest of the description still works. There is no
    PyTorch fallback.
@@ -290,6 +290,37 @@ answers (the paper's Qwen2.5-7B-Instruct: 64.9, 51.0, 20.1; 29.3/34.0/36.0, 7.3 
 ## Scope
 
 Places, landscapes, infrastructure, land use and events.
+
+## Troubleshooting
+
+**Everything OpenCL is suddenly several times slower.** The integrated GPU can
+drop to its minimum frequency and stay there under load. Read the live
+frequency while something is running:
+
+```bash
+cat /sys/class/drm/card0/gt_act_freq_mhz   # ~100 while a match runs = stuck
+cat /sys/class/drm/card0/gt_max_freq_mhz   # the ceiling (1300 here)
+cat /sys/class/power_supply/ACAD/online    # 0 = on battery: the GPU holds back
+```
+
+Observed here on 23 December 2026: a 200x200 RoMa pair that took 8 s in the
+morning took 84 s with `gt_act_freq_mhz` at 100 MHz, and one `locate_in_reference`
+failed with `CL_OUT_OF_RESOURCES` from inside a RoMa layernorm; it recovered on
+its own. If it repeats, pin a floor:
+
+```bash
+echo 400 | sudo tee /sys/class/drm/card0/gt_min_freq_mhz
+```
+
+**Timings.** Every number in `README.md` and `README_for_LLM.md` was taken at
+full clocks; treat a slow machine, not the tool, as the first explanation. A
+non-contiguous numpy array is not a cause: `matchcl` packs it, and interleaved
+contiguous / strided / contiguous runs of the same pair measured 18.5 / 12.2 /
+20.5 s and 11.4 / 17.9 / 17.7 s, i.e. the spread is the clock, not the strides.
+
+**A matcher answers "load the matcher again".** A matcher keeps the geometry its
+first run fixed. geovision drops the cached one and loads a fresh matcher, so
+this is only visible if it calls the tools itself; run the command again.
 
 ## Licence
 

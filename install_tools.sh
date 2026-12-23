@@ -30,8 +30,11 @@
 #   pdal         PDAL built from ~/dev/PDAL into ~/.local
 #   grass        GRASS addons (i.sam*.opencl, i.sen2sr.opencl, i.hyper.lib_*, ...)
 #   geovision    the geovision venv and client registration (./install.sh)
-#   python*      transformers and tokenizers from the clones into the geovision
-#                venv (GeoCLIP; tokenizers needs Rust >= 1.85 and maturin)
+#   refs*        the reference clones: the networks the OpenCL ports came from
+#                (geo-clip, RoMa, MatchAnything, ...), the GRASS/OlmoEarth
+#                references and the ThinkGeo scoring code. Cloned for provenance
+#                and for those tools' own test suites; geovision imports none of
+#                them and nothing here installs a Python model library.
 #
 # Model weights are not downloaded here. geovision is offline at run time:
 # each tool fetches its own weights once, when you first run it or with its
@@ -48,7 +51,7 @@ register=1
 only=""
 skip=""
 default_groups="apt sources metamonitor yolocl sam3cl ports pdal grass geovision"
-all_groups="$default_groups python"
+all_groups="$default_groups refs"
 
 # Repositories: name | clone URL | group that needs it | note.
 # "unpublished" marks a tool whose repository is not public yet: the clone is
@@ -82,23 +85,17 @@ repos=(
     "i.hyper.lib_gsti|https://github.com/YannChemin/i.hyper.lib_gsti|grass|spectral library harvest, GSTI"
     "i.hyper.speclookup|https://github.com/YannChemin/i.hyper.speclookup|grass|spectral lookup over the shared store"
     "openspeclib|https://github.com/null-jones/openspeclib|grass|validated spectral library store"
-    "geo-clip|https://github.com/VicenteVivan/geo-clip|python|GeoCLIP photo geolocation"
-    "clip-vit-large-patch14|https://github.com/ourml/clip-vit-large-patch14|python|CLIP ViT-L/14 files (model.safetensors fetched apart)"
-    "transformers|https://github.com/huggingface/transformers|python|GeoCLIP, StreetCLIP"
-    "tokenizers|https://github.com/huggingface/tokenizers|python|needed by transformers"
-    "RoMa|https://github.com/Parskatt/RoMa|python|dense matching"
-    "RoMaV2|https://github.com/Parskatt/RoMaV2|python|dense matching v2"
-    "MatchAnything|https://github.com/zju3dv/MatchAnything|python|cross-modality matching"
-    "olmoearth_pretrain|https://github.com/allenai/olmoearth_pretrain|python|OlmoEarth foundation model"
-    "olmoearth_projects|https://github.com/allenai/olmoearth_projects|python|OlmoEarth fine-tuned heads"
-    "MAESTRO|https://github.com/IGNF/MAESTRO|python|MAESTRO reference (i.maestro.opencl)"
-    "segment-geospatial|https://github.com/opengeos/segment-geospatial|python|SAM 1/2 Python reference"
-    "ThinkGeo|https://github.com/mbzuai-oryx/ThinkGeo|python|ThinkGeo benchmark scoring code"
+    "geo-clip|https://github.com/VicenteVivan/geo-clip|refs|GeoCLIP photo geolocation"
+    "clip-vit-large-patch14|https://github.com/ourml/clip-vit-large-patch14|refs|CLIP ViT-L/14 files (model.safetensors fetched apart)"
+    "RoMa|https://github.com/Parskatt/RoMa|refs|dense matching"
+    "RoMaV2|https://github.com/Parskatt/RoMaV2|refs|dense matching v2"
+    "MatchAnything|https://github.com/zju3dv/MatchAnything|refs|cross-modality matching"
+    "olmoearth_pretrain|https://github.com/allenai/olmoearth_pretrain|refs|OlmoEarth foundation model"
+    "olmoearth_projects|https://github.com/allenai/olmoearth_projects|refs|OlmoEarth fine-tuned heads"
+    "MAESTRO|https://github.com/IGNF/MAESTRO|refs|MAESTRO reference (i.maestro.opencl)"
+    "segment-geospatial|https://github.com/opengeos/segment-geospatial|refs|SAM 1/2 Python reference"
+    "ThinkGeo|https://github.com/mbzuai-oryx/ThinkGeo|refs|ThinkGeo benchmark scoring code"
 )
-
-# Pinned tags for the Python builds (see README, "GeoCLIP").
-transformers_tag=v5.27.1
-tokenizers_tag=v0.23.3
 
 apt_packages=(
     # Build tools and Debian packaging.
@@ -315,19 +312,14 @@ if wanted geovision; then
     fi
 fi
 
-if wanted python; then
-    begin "transformers and tokenizers into the geovision venv"
-    py=$here/.venv/bin/python
-    [[ -x $py ]] || { warn "no geovision venv: run the geovision group first"; py=""; }
-    if [[ -n $py && -d $dev/tokenizers && -d $dev/transformers ]]; then
-        warn "checking out $tokenizers_tag and $transformers_tag in your clones (git checkout, nothing deleted)"
-        run git -C "$dev/tokenizers" checkout "$tokenizers_tag"
-        run git -C "$dev/transformers" checkout "$transformers_tag"
-        run uv pip install --python "$py" maturin
-        run uv pip install --python "$py" "$dev/tokenizers/bindings/python"
-        run uv pip install --python "$py" -e "$dev/transformers"
-    fi
-    echo "  GeoCLIP also needs ~/dev/clip-vit-large-patch14/model.safetensors (1.7 GB, see README)."
+if wanted refs; then
+    begin "reference clones (provenance and the ports' own tests, nothing installed)"
+    for r in "${repos[@]}"; do
+        IFS='|' read -r name url group note <<<"$r"
+        [[ $group == refs && -d $dev/$name ]] && echo "  $name"
+    done
+    echo "  geovision imports none of these: the models run through the packaged"
+    echo "  OpenCL tools (clipcl, matchcl, yolocl, ...), which fetch their own weights."
 fi
 
 mm done "$slot" -d "$nsteps steps"

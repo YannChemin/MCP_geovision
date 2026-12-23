@@ -96,11 +96,11 @@ MCP_geovision/
 | `speclib.py` | `query_spectrum` and `match`: continuum-removed SAM against the Hive Parquet spectral library; `get_records` by id or pattern |
 | `target.py` | `detect()`: ACE, matched filter, CEM and RX over a cube, targets from library records, cube pixels or named spectra (`target_spectra`); score GeoTIFF in `~/.cache/geovision/targets`. `detect_grass()`: the same at a GRASS 3D raster's full resolution, streamed by tile rows, background from a nearest-voxel export (keeps full-resolution noise). Internals `_prepare` / `_score_rows` / `_finish` shared by both |
 | `alphaearth.py` | AlphaEarth annual embeddings from local `aef_<year>_*.tif` under `~/GISDATA/AlphaEarth` (`GEOVISION_AEF`): dequantise (v/127.5)^2 sign(v); `profile` (year-to-year 1 - cosine at a point), `similar` (cosine map, largest blobs), `change` (1 - cosine between years, threshold max(0.2, median + 6 robust sd)); rasters to `~/.cache/geovision/alphaearth`; `report.analyse` adds the profile when a file covers the place. Never downloads |
-| `sam3.py` | SAM 3 through `/usr/bin/sam3cl` (deb `sam3cl`/`libsam3cl0`, weights `~/models/sam/sam3/sam3.pt`, always `-n` offline). `devices()` parses `sam3cl --list-devices`; `pick_gpu` (dgpu first, `GEOVISION_SAM3_DEVICE`); `benchmark()` 512 px synthetic image with 1 and 5 prompts -> fixed_s, per_prompt_s, cached in `~/.cache/geovision/sam3/bench.json` keyed by device, sam3cl version and power (ac/battery); `capability()` heavy if GPU, >= 6 GiB and full pass <= `GEOVISION_SAM3_MAX_S` (3600 s). `launch()` -> detached `python -m geovision.sam3 <jobdir>`, one at a time (flock `gpu.lock`), true colour then composites (2048 px), tiles of 1008 above 1600 px, status.json rewritten after every pass (partial merge + size summary), MetaMonitor slot `geovision-sam3-<job>`. Iris Xe (NEO, ac): 10.5 s + 2.5 s/prompt, 68 prompts 180 s/pass, 13 passes about 39 min |
-| `lidar.py` (classified grids) | `classified_grids(path|folder, bbox in cloud CRS, res)`: COPC spatial query (laspy CopcReader) or chunked read; terrain = mean of classes 2/9/66 (nearest fill); surface = max of non-noise (7/18/65 dropped), terrain where empty; HAG 0 over water classes and over no-return blobs >= 20 m2 (water at 1064 nm); dominant class of 1/2/3/4/5/6/9/17/64/66/67; tree tops = local max of smoothed veg canopy, 3 m window, >= min_tree_m; buildings = class-6 blobs >= 10 m2; 5-band GeoTIFF in `~/.cache/geovision/lidar` |
+| `sam3.py` | SAM 3 through `/usr/bin/sam3cl` (deb `sam3cl`/`libsam3cl0`, weights `~/models/sam/sam3/sam3.pt`, always `-n` offline). `devices()` parses `sam3cl --list-devices`; `pick_gpu` (dgpu first, `GEOVISION_SAM3_DEVICE`); `benchmark()` 512 px synthetic image with 1 and 5 prompts -> fixed_s, per_prompt_s, cached in `~/.cache/geovision/sam3/bench.json` keyed by device, sam3cl version and power (ac/battery); `capability()` heavy if GPU, >= 6 GiB and full pass <= `GEOVISION_SAM3_MAX_S` (3600 s). `launch()` -> detached `python -m geovision.sam3 <jobdir>`, one at a time (flock `gpu.lock`), true colour then composites (2048 px), tiles of 1008 above 1600 px, status.json rewritten after every pass (partial merge + size summary), MetaMonitor slot `geovision-sam3-<job>`. Iris Xe (NEO, ac, full clocks): 10.5 s + 2.5 s/prompt, 68 prompts 180 s/pass, 13 passes about 39 min |
+| `lidar.py` (classified grids) | `classified_grids(path\|folder, bbox in cloud CRS, res)`: COPC spatial query (laspy CopcReader) or chunked read; terrain = mean of classes 2/9/66 (nearest fill); surface = max of non-noise (7/18/65 dropped), terrain where empty; HAG 0 over water classes and over no-return blobs >= 20 m2 (water at 1064 nm); dominant class of 1/2/3/4/5/6/9/17/64/66/67; tree tops = local max of smoothed veg canopy, 3 m window, >= min_tree_m; buildings = class-6 blobs >= 10 m2; 5-band GeoTIFF in `~/.cache/geovision/lidar` |
 | `unmix.py` | linear unmixing (`unmix` tool): FCLS / NCLS / sparse by vectorised ADMM (SUnSAL), endmembers from records, cube points, given spectra or ATGP (`auto_endmembers`); partial spectra by band pattern; water-vapour bands dropped; fraction + RMSE GeoTIFF in `~/.cache/geovision/unmix` |
-| `grass_io.py` | GRASS maps read through GRASS (`grass --tmp-mapset ... --exec`): `parse` of `grass:` names, `export` (raster GeoTIFF, 3D raster ENVI cube in tile-aligned strips, vector GPKG; cached in `~/.cache/geovision/grass`), `spectra_at` via `r3.what`; `stream_3d` yields full-resolution strips through a FIFO (no disk; `select` + 1 MB pipe, else 13 MB/s); 3D export `resample=auto|mean|nearest` (block mean up to 5e9 native voxels, about 12 M voxels/s) |
-| `match.py` | `locate(query, reference, max_px, ref_window_lonlat, method=auto|sift|roma)`: SIFT + FLANN, then RoMa on the OpenCL device through `matchcl` (`python3-matchcl`, no PyTorch at run time) with `~/models/roma/{roma_outdoor,dinov2_vitl14_pretrain}.pth`; same-size images match cell for cell and a smaller query is searched inside the reference by `matchcl_search` (about 10 s per window, refused past 24 windows with the `ref_window_lonlat` advice); one matcher per process, dropped and loaded again when the library asks for another geometry; 5000 certainty-sampled pairs cached in `~/.cache/geovision/roma`; homography RANSAC 5 px; georeferenced query -> `own_georef_offset_m`, `footprint_width_m`, `plausible` (width ratio 0.8-1.25 and offset <= max(20 m, width/4)). Iris Xe: 8 s for a 200x200 same-size pair, 21 s for a 200x200 chip searched in a 200x260 scene (2 windows), the footprint within 2 m of the truth |
+| `grass_io.py` | GRASS maps read through GRASS (`grass --tmp-mapset ... --exec`): `parse` of `grass:` names, `export` (raster GeoTIFF, 3D raster ENVI cube in tile-aligned strips, vector GPKG; cached in `~/.cache/geovision/grass`), `spectra_at` via `r3.what`; `stream_3d` yields full-resolution strips through a FIFO (no disk; `select` + 1 MB pipe, else 13 MB/s); 3D export `resample=auto\|mean\|nearest` (block mean up to 5e9 native voxels, about 12 M voxels/s) |
+| `match.py` | `locate(query, reference, max_px, ref_window_lonlat, method=auto\|sift\|roma)`: SIFT + FLANN, then RoMa on the OpenCL device through `matchcl` (`python3-matchcl`, no PyTorch at run time) with `~/models/roma/{roma_outdoor,dinov2_vitl14_pretrain}.pth`; same-size images match cell for cell and a smaller query is searched inside the reference by `matchcl_search` (about 10 s per window at full clocks, refused past 24 windows with the `ref_window_lonlat` advice); one matcher per process, dropped and loaded again when the library asks for another geometry; 5000 certainty-sampled pairs cached in `~/.cache/geovision/roma`; homography RANSAC 5 px; georeferenced query -> `own_georef_offset_m`, `footprint_width_m`, `plausible` (width ratio 0.8-1.25 and offset <= max(20 m, width/4)). Iris Xe at full clocks: 8 s for a 200x200 same-size pair, 21 s for a 200x200 chip searched in a 200x260 scene (2 windows), the footprint within 2 m of the truth |
 | `places.py` | `name_place`: Natural Earth, GADM, GeoNames, time zones |
 | `geonames.py` | GeoNames `allCountries` to SQLite with an R-tree (13.5 M places), feature-code labels |
 | `geonames_names.py` | alternate-names index (24.6 M normalised names); `match_text` for OCR and sign matching |
@@ -186,16 +186,21 @@ MCP_geovision/
 - **Spectral library**: the Hive Parquet store shared with the `i.hyper.*`
   GRASS addons (USGS splib07, RELAB, EcoSIS, GSTI, OSSL, field campaigns, the
   `expeSiteAlpha_pourrieres` site library), about 400 000 spectra.
-- **GeoCLIP** (working since 16 December 2026):
-  - source `~/dev/geo-clip`, imported in place;
-  - CLIP backbone `~/dev/clip-vit-large-patch14`, with the real 1.7 GB
+- **GeoCLIP** (working since 16 December 2026, on OpenCL through `clipcl` since
+  23 December):
+  - weights `~/models/geoclip` (5/5 present, `clipcl info`), whose CLIP backbone
+    is `~/models/geoclip/clip-vit-large-patch14` (3/3) with the real 1.7 GB
     `model.safetensors`, sha256 `a2bf730a…26dcb`;
-  - transformers 5.27.1 installed editable from `~/dev/transformers` (tag
-    `v5.27.1`);
-  - tokenizers 0.23.3 built from `~/dev/tokenizers` (tag `v0.23.3`, Rust 1.97);
-  - huggingface_hub 2.7.0 in the venv. It shadows the user-site 1.18; 5.27.1
-    needs hub 2.4 or later, and v5.17.0 is the last release that accepts
-    hub 1.x.
+  - StreetCLIP `~/models/streetclip` (3/3; optional, CC-BY-NC-4.0, `clipcl fetch
+    streetclip` when named);
+  - `clipcl fetch` downloads what is missing into `~/models`. The `~/dev/geo-clip`
+    clone is the reference implementation, not an import;
+  - the PyTorch stack is **gone**: transformers 5.27.1 (was editable from
+    `~/dev/transformers`, tag `v5.27.1`), tokenizers 0.23.3 (built with Rust
+    1.97) and huggingface_hub 2.7.0 were uninstalled on 23 December 2026, when
+    `clipcl` replaced them. `huggingface_hub` and `safetensors` stay importable
+    from `~/.local` through the venv's `--system-site-packages`, which the system
+    GDAL bindings need: `tests/conftest.py` blocks them for the suite.
 
   `~/models/geoclip/ViT-L-14-GmP-ft-TE-only-HF-format.safetensors` is a
   **text-encoder-only** CLIP fine-tune and cannot be used. `capabilities`
