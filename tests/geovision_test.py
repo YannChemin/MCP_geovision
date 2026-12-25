@@ -1814,9 +1814,23 @@ def test_clip_rank_unavailable(tmp_path, monkeypatch):
     assert loaded == []
 
 
+def test_clipcl_functions_check_only_their_own_status(tmp_path, monkeypatch):
+    """A clipcl call never pays for the checks of the other tools."""
+    from PIL import Image
+
+    from geovision import models
+
+    _fake_clip_ranker(monkeypatch, missing=1)
+    monkeypatch.setattr(models, "status", lambda: pytest.fail("status() probes every tool"))
+    img = tmp_path / "photo.png"
+    Image.new("RGB", (64, 48)).save(img)
+    for r in (models.geoclip_predict(img), models.streetclip_rank(img, ["a"]), models.clip_rank(img, ["a"])):
+        assert r["status"] == "unavailable" and "clipcl fetch" in r["enable"]
+
+
 def test_photo_search_through_fake_clipcl(tmp_path, monkeypatch):
     """Photos are embedded once and found by text or by example; tiles are
-    skipped, broken files counted, changes followed, vectors never returned."""
+    and blank files skipped, broken files counted, changes followed, vectors never returned."""
     import json
     import os
     import sys
@@ -1854,11 +1868,14 @@ def test_photo_search_through_fake_clipcl(tmp_path, monkeypatch):
     for name, colour in {"r.png": (250, 10, 0), "r2.png": (200, 60, 0), "g.png": (0, 250, 0), "z18/t.png": (255, 0, 0)}.items():
         Image.new("RGB", (8, 8), colour).save(root / name)
     (root / "broken.jpg").write_bytes(b"not a photo")
+    (root / "empty.jpg").write_bytes(b"")
+    (root / "zeros.jpg").write_bytes(bytes(5000))
 
     assert photosearch.search("red")["status"] == "empty"
     assert photosearch.build(max_seconds=-1)["status"] == "partial" and not embedded
     r = json.loads(mcp_server.photo_index_build())
     assert (r["status"], r["photos_total"], r["indexed"], r["unreadable"]) == ("complete", 4, 3, 1)
+    assert r["blank_files_skipped"] == 2
     assert photosearch.build()["indexed"] == 0 and len(embedded) == 3  # Nothing changed.
 
     r = json.loads(mcp_server.find_photos(text="red", top_k=2))

@@ -164,7 +164,6 @@ MCP_geovision/
 | `GEOVISION_SPECLIB` | spectral library store (default `~/grassdata/hyperspeclib`, else `~/DBDATA/hyperspeclib`) |
 | `GEOVISION_YOLOCL`, `GEOVISION_YOLOCL_ARGS` | yolocl executable; command template (default `{exe} -m {model} -f json -c {conf} -q {extra} {image}`) |
 | `YOLOCL_MODEL_PATH`, `YOLOCL_DEVICE` | yolocl model folder and OpenCL device |
-| `GEOVISION_GEOCLIP_SRC`, `GEOVISION_CLIP_PATH` | GeoCLIP source tree; CLIP ViT-L/14 folder |
 | `GEOVISION_TEXT_ONLY` | text answers from `view_image` |
 
 ## 4. Local resources (on this machine)

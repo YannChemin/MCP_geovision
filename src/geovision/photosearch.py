@@ -9,7 +9,8 @@ and WebP files, embeds each one once with CLIP through clipcl (OpenCL), and
 keeps the unit-length vectors in ~/.cache/geovision/photos.sqlite, next to the
 catalogue. Only files whose size or mtime changed are embedded again. TIFF and
 the other raster formats are left to the catalogue, and the z<level> folders of
-map tile caches are skipped. Vectors are never returned, only ranked paths.
+map tile caches are skipped, and so are blank files (empty, or filled with
+zeros by a failed download). Vectors are never returned, only ranked paths.
 
 Progress is reported to MetaMonitor (https://github.com/YannChemin/MetaMonitor)
 through a slot file.
@@ -61,9 +62,18 @@ def _files(roots: list[Path]) -> list[Path]:
     return sorted(out)
 
 
+def _is_blank(path: Path) -> bool:
+    """An empty or zero-filled file: every photo format starts with a signature that is not all zeros."""
+    try:
+        with open(path, "rb") as fh:
+            return not any(fh.read(16))
+    except OSError:
+        return False  # Left to the decoder, which counts it as unreadable.
+
+
 def build(roots: list[str] | None = None, max_seconds: float = 240) -> dict:
     """Index or refresh the photos; stops after ``max_seconds`` (call again to resume)."""
-    st = models.clip_status()
+    st = models.clipcl_status("clip")
     if not st["ready"]:
         return {"status": "unavailable", "enable": st["enable"]}
     rp = (
@@ -74,8 +84,16 @@ def build(roots: list[str] | None = None, max_seconds: float = 240) -> dict:
     for r in rp:
         if not r.is_dir():  # Never treat an unmounted root as emptied.
             raise FileNotFoundError(f"No such photo folder: {r}")
-    files = _files(rp)
-    out = {"status": "complete", "photos_total": len(files), "indexed": 0, "unreadable": 0, "roots": [str(r) for r in rp]}
+    found = _files(rp)
+    files = [p for p in found if not _is_blank(p)]
+    out = {
+        "status": "complete",
+        "photos_total": len(files),
+        "indexed": 0,
+        "unreadable": 0,
+        "blank_files_skipped": len(found) - len(files),
+        "roots": [str(r) for r in rp],
+    }
     t0 = last = time.monotonic()
     with closing(_db()) as con:
         known = {r[0]: (r[1], r[2]) for r in con.execute("SELECT path, size, mtime FROM photos")}
@@ -122,7 +140,7 @@ def search(text: str | None = None, like: Path | None = None, top_k: int = 10) -
     """The indexed photos closest to a description, or to an example photo."""
     if bool(text) == bool(like):
         raise ValueError("Give either a text or an example photo, not both.")
-    st = models.clip_status()
+    st = models.clipcl_status("clip")
     if not st["ready"]:
         return {"status": "unavailable", "enable": st["enable"]}
     with closing(_db()) as con:

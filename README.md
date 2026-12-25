@@ -237,9 +237,11 @@ Object detection and field boundaries run only through OpenCL packages, with
 no PyTorch fallback: YOLO through `yolocl`, Delineate Anything through
 `delineatecl` (`apt install delineatecl`, then `delineatecl-fetch --from
 ~/models/delineate` converts the checkpoints already there; the fields come
-back as a GeoPackage with areas in hectares). GeoCLIP:
-clone `https://github.com/VicenteVivan/geo-clip` to `~/dev/geo-clip` and
-install it in the venv.
+back as a GeoPackage with areas in hectares). CLIP,
+GeoCLIP and StreetCLIP run through `clipcl` (package `python3-clipcl`, see the
+clip_opencl row above): `clipcl fetch` downloads the CLIP and GeoCLIP weights
+into `~/models` once, and `clipcl fetch streetclip` adds the optional
+StreetCLIP (CC-BY-NC-4.0).
 
 ## Command line
 

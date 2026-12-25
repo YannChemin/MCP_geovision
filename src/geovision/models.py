@@ -43,6 +43,11 @@ _CLIPCL_ENABLE = (
     "install the clipcl package (sources: https://github.com/YannChemin/clip_opencl), "
     "then fetch the checkpoints once with 'clipcl fetch' (weights go to ~/models)"
 )
+_CLIPCL_KINDS = {  # kind -> what to run when its weights are missing.
+    "geoclip": _CLIPCL_ENABLE,
+    "streetclip": _CLIPCL_ENABLE + "; StreetCLIP is optional (CC-BY-NC-4.0): 'clipcl fetch streetclip'",
+    "clip": _CLIPCL_ENABLE + "; for CLIP alone: 'clipcl fetch clip'",
+}
 _CLIPCL_CACHE: dict = {}  # kind -> (Context, Model), loaded once per process.
 
 
@@ -172,8 +177,13 @@ def _yolocl_status() -> dict:
     }
 
 
-def _clipcl_kind_status(kind: str, enable: str) -> dict:
-    """One clipcl kind: the module installed, its weights present, advice."""
+def clipcl_status(kind: str) -> dict:
+    """One clipcl kind: the module installed, its weights present, advice.
+
+    The clipcl functions call this rather than status(), which also probes
+    every other tool and takes seconds.
+    """
+    enable = _CLIPCL_KINDS[kind]
     clipcl = _clipcl()
     if clipcl is None:
         return {"ready": False, "clipcl": None, "enable": enable}
@@ -186,19 +196,9 @@ def _clipcl_kind_status(kind: str, enable: str) -> dict:
     }
 
 
-def clip_status() -> dict:
-    """Plain CLIP alone, without the other tools' checks of status()."""
-    return _clipcl_kind_status("clip", _CLIPCL_ENABLE + "; for CLIP alone: 'clipcl fetch clip'")
-
-
 def status() -> dict:
     return {
-        "geoclip": _clipcl_kind_status("geoclip", _CLIPCL_ENABLE),
-        "streetclip": _clipcl_kind_status(
-            "streetclip",
-            _CLIPCL_ENABLE + "; StreetCLIP is optional (CC-BY-NC-4.0): 'clipcl fetch streetclip'",
-        ),
-        "clip": clip_status(),
+        **{kind: clipcl_status(kind) for kind in _CLIPCL_KINDS},
         "yolocl": _yolocl_status(),
         "delineate_anything": delineate.status(),
         "flairhub": flairhub.status(),
@@ -243,7 +243,7 @@ def earthdial_ask(path: Path, **kw) -> dict:
 
 
 def geoclip_predict(path: Path, top_k: int = 5) -> dict:
-    st = status()["geoclip"]
+    st = clipcl_status("geoclip")
     if not st["ready"]:
         return {"status": "unavailable", "enable": st["enable"]}
     clipcl = _clipcl()
@@ -259,7 +259,7 @@ def geoclip_predict(path: Path, top_k: int = 5) -> dict:
 
 
 def streetclip_rank(path: Path, labels: list[str]) -> dict:
-    st = status()["streetclip"]
+    st = clipcl_status("streetclip")
     if not st["ready"]:
         return {"status": "unavailable", "enable": st["enable"]}
     clipcl = _clipcl()
@@ -270,7 +270,7 @@ def streetclip_rank(path: Path, labels: list[str]) -> dict:
 
 def clip_rank(path: Path, labels: list[str]) -> dict:
     """Zero-shot ranking of descriptions by plain CLIP; the probabilities compare only the labels given."""
-    st = status()["clip"]
+    st = clipcl_status("clip")
     if not st["ready"]:
         return {"status": "unavailable", "enable": st["enable"]}
     clipcl = _clipcl()
@@ -280,7 +280,7 @@ def clip_rank(path: Path, labels: list[str]) -> dict:
 
 
 def _clip_model():
-    st = clip_status()
+    st = clipcl_status("clip")
     if not st["ready"]:
         raise RuntimeError(f"CLIP is not available: {st['enable']}")
     return _clipcl_model(_clipcl(), "clip")[1]
