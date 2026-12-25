@@ -109,9 +109,10 @@ MCP_geovision/
 | `tiles.py` | UTM zone and EPSG, MGRS, WorldCover, Copernicus DEM, slippy tiles |
 | `context.py` | `plan()`: themed requests (Overpass, Nominatim, Wikidata, Wikipedia, GeoNames, Wikimapia, Overture, WorldCover, Copernicus DEM, STAC, GDELT, ReliefWeb, FIRMS, CEMS, GEM, Open Infrastructure Map, IGN API Carto for France) |
 | `catalog.py` | walks the data roots into `~/.cache/geovision/catalog.sqlite`; `near()` |
+| `photosearch.py` | CLIP index of the local photos (JPEG, PNG, WebP; `z<level>` tile folders skipped): `build()` embeds new or changed files into `~/.cache/geovision/photos.sqlite` (unit vectors, resumable), `search()` ranks them by cosine for a text or an example photo; vectors never leave the module |
 | `concepts.py` | object families looked for by default (user rule, 17 December 2026): all vehicles (ground, sea, air) and all roofs. `VEHICLE_DOMAIN` maps DOTA/COCO classes; overhead YOLO passes add the COCO model's vehicles (`describe._add_coco_vehicles`, no double count) and every output carries `vehicles` by domain; `sam3_default_concepts()` (40 vehicle + 28 roof shape/material/fitting prompts + 5 `CONTEXT_CONCEPTS`: swimming pool, paved terrace, sports court, pond, garden furniture, which absorb surfaces SAM 3 otherwise forces into roofs) is what `sam3.py` sends by default; `concept_family()` gives vehicle/<domain>, roof/<kind> or context |
 | `composites.py` | three-band composites of a cube for image detectors: true colour first, then about a dozen triplets over the whole range (at least five VIS/NIR/SWIR; spread triplets fill a VNIR cube; no band in water-vapour absorption); `detect_cube` runs the detector on each and merges boxes across composites (`found_in`, `false_colour_only`). Used by `describe_image` and `detect_objects` on any cube with 6+ wavelengths; the SAM 3 adapter must use it too |
-| `models.py` | optional models and `status()` for `capabilities`: yolocl, GeoCLIP, StreetCLIP, Delineate Anything (through `delineate.py`) |
+| `models.py` | optional models and `status()` for `capabilities`: yolocl, CLIP, GeoCLIP, StreetCLIP, Delineate Anything (through `delineate.py`) |
 | `flairhub.py` | IGN FLAIR-HUB land cover through the separate `flairhubcl` package (tool `land_cover`): finds the command (`GEOVISION_FLAIRHUBCL`, PATH), its downloaded models (`flairhubcl info --json`), picks NIR-R-G for 4 bands else RGB; averages input finer than 0.15 m to 0.2 m and stretches non-8-bit data (2-98 %); passes a tile that fits the image and mirror-pads one below the model's minimum (flairhubcl 0.1.0 wrote class 0 on images narrower than its tile; fixed in 0.1.1); runs offline (`--no-download`, `FLAIRHUBCL_OFFLINE=1`); class shares from the argmax map; cached per file, model and bands |
 | `earthdial.py` | EarthDial through the separate `edcl` package (tool `earthdial_opinion`): finds the command (`GEOVISION_EDCL`, PATH) and its converted weights (`edcl info --json`); the MS model only with an explicit multispectral `norm`, else RGB (first three bands of a 4+ band file unless `bands` is given); a second image forces `changedet`; every task but caption and grounding needs a question (classify and changedet: the closed set of classes, as EarthDial was evaluated); boxes come reliably from `grounding`; the RGB sensor token follows the pixel size (`s2_rgb_10` at 5-20 m, `l8_rgb_30` above, edcl's `hr_rgb_0.5` below or without georeferencing); runs offline (`--no-download`, `EDCL_OFFLINE=1`); reports answer, boxes (pixel, WGS84 corners), device, profile and timings; cached per files and arguments |
 | `hypersigma.py` | HyperSIGMA through the separate `hscl` package (tools `hyper_features`, `hyper_probe`, `hyper_denoise`): finds the command (`GEOVISION_HSCL`, PATH) and checks the weights each command needs (`hscl info --json`); a missing tool or checkpoint names the package or `hscl fetch` (geovision never fetches); cubes are files or `grass:` 3D rasters that hscl reads itself (no export), with `window` and `bands` passed through; features plus k-means clusters run as a background job (`job=` polling, progress from hscl's own MetaMonitor slots); the probe crops the label raster to the window through the world extent and reports overall and per-class agreement; cached per cube and parameters. The dense map takes about 3 KB per pixel, so keep windows near 2 Mpx on 16 GB |
@@ -124,7 +125,7 @@ MCP_geovision/
 
 ### MCP surface
 
-- **Tools (26)**:
+- **Tools (34)**:
   - analysis and rendering: `geovision_analyze`, `view_image`,
     `describe_image`, `identify_type`, `read_metadata`;
   - place and time: `name_place`, `context_plan`, `sun_check`;
@@ -137,8 +138,11 @@ MCP_geovision/
   - GRASS: `grass_map` (export a window, or point spectra); every path
     argument also accepts `grass:<GISDBASE>/<project>/<mapset>/[kind/]<map>`;
   - models: `detect_objects`, `detailed_objects` (SAM 3 job state or GPU
-    capability), `geolocate_prior` (GeoCLIP);
-  - local data: `local_data_near`, `catalog_build`;
+    capability), `geolocate_prior` (GeoCLIP; with `labels`, StreetCLIP ranks those places),
+    `rank_labels` (zero-shot: which description fits the photo best; CLIP, or
+    StreetCLIP for places; a softmax over the labels given, so include "none of these");
+  - local data: `local_data_near`, `catalog_build`, `find_photos` (text or example
+    photo -> ranked paths, CLIP), `photo_index_build`;
   - reference: `capabilities`, `function_guide`.
 - **Resources**: `geovision://clues`, `geovision://spectral-features`,
   `geovision://lidar-classes`, `geovision://functions`.
@@ -152,6 +156,7 @@ MCP_geovision/
 | Variable | Use |
 |---|---|
 | `GEOVISION_DATA_ROOTS` | catalogue roots (default `~/GISDATA:~/RSDATA:~/grassdata`; colon-separated) |
+| `GEOVISION_PHOTO_ROOTS` | folders indexed for `find_photos` (default `~/RSDATA`; colon-separated) |
 | `GEOVISION_MODELS` | weights root (default `~/models`) |
 | `GEOVISION_CACHE` | cache folder (default `~/.cache/geovision`) |
 | `GEOVISION_NATURAL_EARTH`, `GEOVISION_GADM` | override the boundary data paths |

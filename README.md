@@ -57,6 +57,8 @@ hillshaded elevation, LiDAR elevation / height above ground / class maps.
 | `earthdial_opinion` | A second opinion in words from EarthDial through `edcl`, when installed with converted weights: caption, question, object boxes (pixel and WGS84 corners), land-cover class or change between two dates; RGB, or multispectral with `norm`; always offline (`--no-download`), cached per image and question |
 | `hyper_features`, `hyper_probe`, `hyper_denoise` | HyperSIGMA hyperspectral analysis through `hscl` (OpenCL), when installed: per-tile features, a dense similarity map and k-means clusters as a background job; a linear probe against a label raster with overall and per-class agreement; denoising graphs. Cubes are files or GRASS 3D rasters (hscl reads them natively); window them to the memory (the dense map is about 3 KB/pixel) |
 | `detect_objects`, `geolocate_prior` | Local detectors (YOLO/DOTA, Delineate Anything) and GeoCLIP, when installed; a spectral cube is detected on true colour and about a dozen band composites (at least five VIS/NIR/SWIR), merged; all vehicle types (ground, sea, air) are reported by default, and roof types come with the SAM 3 pass |
+| `rank_labels` | Which of the descriptions given fits a photo best (scene type, object class, season, weather, material), by CLIP zero-shot, or StreetCLIP for place names, when installed; the probabilities compare only the labels given, so include a "none of these" label |
+| `find_photos`, `photo_index_build` | Local photos (JPEG, PNG, WebP under `~/RSDATA`) that best match a description or an example photo, by CLIP: ranked paths with cosine scores. The index is built once and refreshed on request; map tile caches (`z<level>` folders) are skipped |
 | `local_data_near`, `catalog_build` | Local GIS layers, imagery and LiDAR covering a place |
 | `capabilities`, `function_guide` | What is installed; how place functions look from above and their OSM tags |
 
@@ -129,7 +131,8 @@ Debian packages it installs: build tools and `debhelper`; OpenCL
 `mesa-opencl-icd`, `pocl-opencl-icd`); `libgdal-dev`, `libgeos-dev`,
 `libopenblas-dev`, `libcurl4-gnutls-dev`; `gdal-bin`, `python3-gdal`,
 `python3-opencv`, `python3-pyproj`, `python3-shapely`, `python3-numpy`,
-`python3-torch`, `ffmpeg`, `libimage-exiftool-perl`, `tesseract-ocr`
+`python3-torch` (only to convert checkpoints and regenerate reference values in the OpenCL
+tools' own tests; geovision never imports it), `ffmpeg`, `libimage-exiftool-perl`, `tesseract-ocr`
 (+ `eng`, `fra`) for OCR; `grass-core`, `grass-dev`. `uv` is not in Debian:
 install it from https://docs.astral.sh/uv/.
 
@@ -148,7 +151,7 @@ Sources, cloned into `~/dev` (`git clone <URL> ~/dev/<name>`):
 | Delineate-Anything | https://github.com/Lavreniuk/Delineate-Anything | Delineate Anything reference |
 | **Matching and geolocation (OpenCL)** | | |
 | matching_opencl | https://github.com/YannChemin/matching_opencl | `matchcl`: RoMa, Efficient LoFTR and DISK dense matching on OpenCL - the `locate_in_reference` tool. Packages `matchcl`, `libmatchcl0`, `libmatchcl-dev`, `python3-matchcl`, **0.1.1 or later** (0.1.0 has no `matchcl_search`, so no chip-in-scene search), **0.1.2 or later where the process stays up** - the MCP server: 0.1.1 leaves its run state allocated on every same-size match, a few MB per `locate()`. Weights: `matchcl fetch roma`, `~/models/roma` |
-| clip_opencl | https://github.com/YannChemin/clip_opencl | `clipcl`: GeoCLIP GPS priors and StreetCLIP zero-shot labels on OpenCL - the `geolocate_prior` and `rank_captions` tools. Packages `clipcl`, `libclipcl0`, `libclipcl-dev`, `python3-clipcl`, 0.1.0 or later (StreetCLIP optional, CC-BY-NC-4.0). Weights: `clipcl fetch`, `~/models/geoclip` |
+| clip_opencl | https://github.com/YannChemin/clip_opencl | `clipcl`: CLIP and StreetCLIP zero-shot labels and GeoCLIP GPS priors on OpenCL - the `rank_labels` tool (CLIP, or StreetCLIP for places), the `find_photos` tool (CLIP embeddings) and the `geolocate_prior` tool (StreetCLIP ranks the places given in its `labels`). Packages `clipcl`, `libclipcl0`, `libclipcl-dev`, `python3-clipcl`, 0.1.0 or later (StreetCLIP optional, CC-BY-NC-4.0). Weights: `clipcl fetch`, `~/models/geoclip` |
 | **Model ports (OpenCL), not published yet** | | |
 | flairhub_opencl | https://github.com/YannChemin/flairhub_opencl | `flairhubcl`: IGN FLAIR-HUB land cover, the `land_cover` tool (0.1.1 or later recommended) |
 | FLAIR-HUB | https://github.com/IGNF/FLAIR-HUB | FLAIR-HUB reference |
@@ -245,6 +248,7 @@ geovision analyze <file> [--json] [--deep]
 geovision view <file> -o preview.png [--style cir|swir|ndvi|thermal|sar|hillshade|height|classification]
 geovision place <lat> <lon>
 geovision catalog [roots...]      # index local data; progress in MetaMonitor
+geovision photos [folders...]      # index local photos for find_photos (CLIP); progress in MetaMonitor
 geovision geonames [--force] [--names]  # index the GeoNames dump once (--names: all alternate names too)
 geovision match "text" [--lat --lon]    # places named in a text
 geovision register [--dry-run] [--uninstall] [--only ...] [--text-only]  # add to LLM clients

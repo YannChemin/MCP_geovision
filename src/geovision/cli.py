@@ -25,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("catalog", help="Build or refresh the local data catalogue.")
     c.add_argument("--max-seconds", type=float, default=36000)
     c.add_argument("roots", nargs="*")
+    f = sub.add_parser("photos", help="Build or refresh the CLIP index of the local photos (find_photos).")
+    f.add_argument("--max-seconds", type=float, default=36000)
+    f.add_argument("roots", nargs="*")
     g = sub.add_parser("geonames", help="Index the GeoNames allCountries dump once (a few minutes).")
     g.add_argument("--force", action="store_true", help="Rebuild even if the index is current.")
     g.add_argument("--names", action="store_true", help="Also index all names and alternate names, for sign matching.")
@@ -66,6 +69,10 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(name_place(args.lat, args.lon), indent=1, default=str, ensure_ascii=False))
     elif args.cmd == "catalog":
         from .catalog import build
+
+        print(json.dumps(build(args.roots or None, args.max_seconds), indent=1))
+    elif args.cmd == "photos":
+        from .photosearch import build
 
         print(json.dumps(build(args.roots or None, args.max_seconds), indent=1))
     elif args.cmd == "geonames":

@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import os
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 
 import numpy as np
 
@@ -775,12 +775,58 @@ def grass_map(
 
 
 @server.tool(annotations=RO)
-def geolocate_prior(path: PathArg, top_k: int = 5) -> str:
-    """GeoCLIP top-k GPS guesses for a ground photo without GPS (a prior to verify, not an answer)."""
+def geolocate_prior(
+    path: PathArg,
+    top_k: int = 5,
+    labels: Annotated[
+        list[str] | None,
+        Field(
+            description="Optional candidate places (countries, regions, cities) for StreetCLIP to rank "
+            "zero-shot, e.g. the countries GeoCLIP's guesses fall in; the top 10 are returned."
+        ),
+    ] = None,
+) -> str:
+    """GeoCLIP top-k GPS guesses for a ground photo without GPS (a prior to verify, not an answer);
+    with labels, also StreetCLIP's ranking of those places."""
     from . import models
     from .util import resolve_path
 
-    return _dump(models.geoclip_predict(resolve_path(path), top_k))
+    p = resolve_path(path)
+    out = models.geoclip_predict(p, top_k)
+    if labels:
+        out["streetclip"] = models.streetclip_rank(p, labels)
+    return _dump(out)
+
+
+@server.tool(annotations=RO)
+def rank_labels(
+    path: PathArg,
+    labels: Annotated[
+        list[str],
+        Field(
+            min_length=1,
+            max_length=64,
+            description="1 to 64 competing descriptions, best as short captions ('a photo of a harbour'), "
+            "including one such as 'none of these' or 'other'.",
+        ),
+    ],
+    model: Annotated[
+        Literal["clip", "streetclip"],
+        Field(description="clip for any description; streetclip when the labels are places (countries, regions, cities)."),
+    ] = "clip",
+) -> str:
+    """Which of these descriptions fits this photo best (zero-shot): scene type, object class, season, weather, material.
+
+    The probabilities only compare the labels given: they are a softmax over them and always sum to 1, so one label
+    wins even when none fits. Always include a "none of these" or "other" label to get a meaningful answer,
+    but CLIP matches such a label weakly: a wrong label can still beat it, so check the winner against the image.
+    The 10 most probable labels are returned.
+    """
+    from . import models
+    from .util import resolve_path
+
+    rank = {"clip": models.clip_rank, "streetclip": models.streetclip_rank}[model]
+    return _dump(rank(resolve_path(path), labels))
 
 
 @server.tool(annotations=RO)
@@ -795,6 +841,30 @@ def local_data_near(lat: float, lon: float, radius_km: float = 5, limit: int = 4
 def catalog_build(max_seconds: Annotated[float, Field(description="Time budget; call again to resume.")] = 240) -> str:
     """Index (or refresh) the local data catalogue. Writes only ~/.cache/geovision/catalog.sqlite."""
     from .catalog import build
+
+    return _dump(build(max_seconds=max_seconds))
+
+
+@server.tool(annotations=RO)
+def find_photos(
+    text: Annotated[
+        str | None, Field(description="What the photo shows, as a short English caption, e.g. 'an aerial photo of a harbour'.")
+    ] = None,
+    like: Annotated[str | None, Field(description="Or the absolute path of an example photo, to find similar ones.")] = None,
+    top_k: Annotated[int, Field(ge=1, le=100)] = 10,
+) -> str:
+    """Local photos (JPEG, PNG, WebP under ~/RSDATA) that best match a description or an example photo, by CLIP:
+    ranked paths with cosine scores. Give text or like, not both. Needs photo_index_build once."""
+    from .photosearch import search
+    from .util import resolve_path
+
+    return _dump(search(text, resolve_path(like) if like else None, top_k))
+
+
+@server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False))
+def photo_index_build(max_seconds: Annotated[float, Field(description="Time budget; call again to resume.")] = 240) -> str:
+    """Index (or refresh) the local photos for find_photos. Writes only ~/.cache/geovision/photos.sqlite."""
+    from .photosearch import build
 
     return _dump(build(max_seconds=max_seconds))
 

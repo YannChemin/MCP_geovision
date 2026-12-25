@@ -7,6 +7,8 @@ Adapters:
 
 - GeoCLIP (Vivanco et al., NeurIPS 2023): top-k GPS guesses for a photo,
   through clipcl (OpenCL, a separate package).
+- CLIP ViT-L/14 (Radford et al., 2021): zero-shot ranking of any
+  descriptions of a photo, through clipcl (OpenCL, a separate package).
 - StreetCLIP (Haas et al., 2023): zero-shot country / scene labels,
   through clipcl (OpenCL, a separate package; optional, CC-BY-NC-4.0).
 - Delineate Anything field boundaries through delineatecl (OpenCL, a
@@ -32,7 +34,7 @@ from pathlib import Path
 from . import delineate, earthdial, flairhub, hypersigma
 from .util import models_dir
 
-# GeoCLIP and StreetCLIP run through clipcl (python3-clipcl), the Python
+# CLIP, GeoCLIP and StreetCLIP run through clipcl (python3-clipcl), the Python
 # module of the libclipcl OpenCL library (sources: ~/dev/clip_opencl). The
 # weights live under the models root; clipcl reports what is missing and
 # fetches them only on request ('clipcl fetch'). There is no PyTorch
@@ -184,6 +186,11 @@ def _clipcl_kind_status(kind: str, enable: str) -> dict:
     }
 
 
+def clip_status() -> dict:
+    """Plain CLIP alone, without the other tools' checks of status()."""
+    return _clipcl_kind_status("clip", _CLIPCL_ENABLE + "; for CLIP alone: 'clipcl fetch clip'")
+
+
 def status() -> dict:
     return {
         "geoclip": _clipcl_kind_status("geoclip", _CLIPCL_ENABLE),
@@ -191,6 +198,7 @@ def status() -> dict:
             "streetclip",
             _CLIPCL_ENABLE + "; StreetCLIP is optional (CC-BY-NC-4.0): 'clipcl fetch streetclip'",
         ),
+        "clip": clip_status(),
         "yolocl": _yolocl_status(),
         "delineate_anything": delineate.status(),
         "flairhub": flairhub.status(),
@@ -258,6 +266,39 @@ def streetclip_rank(path: Path, labels: list[str]) -> dict:
     _, model = _clipcl_model(clipcl, "streetclip")
     ranked = model.rank(_photo(path), labels)
     return {"status": "ok", "model": "StreetCLIP", "ranking": [{"label": lab, "p": round(p, 4)} for lab, p in ranked[:10]]}
+
+
+def clip_rank(path: Path, labels: list[str]) -> dict:
+    """Zero-shot ranking of descriptions by plain CLIP; the probabilities compare only the labels given."""
+    st = status()["clip"]
+    if not st["ready"]:
+        return {"status": "unavailable", "enable": st["enable"]}
+    clipcl = _clipcl()
+    _, model = _clipcl_model(clipcl, "clip")
+    ranked = model.rank(_photo(path), labels)
+    return {"status": "ok", "model": "CLIP", "ranking": [{"label": lab, "p": round(p, 4)} for lab, p in ranked[:10]]}
+
+
+def _clip_model():
+    st = clip_status()
+    if not st["ready"]:
+        raise RuntimeError(f"CLIP is not available: {st['enable']}")
+    return _clipcl_model(_clipcl(), "clip")[1]
+
+
+def clip_embed_array(photo):
+    """The 768-float CLIP embedding of a HWC uint8 photo."""
+    return _clip_model().image_embed(photo)
+
+
+def clip_embed(path: Path):
+    """The 768-float CLIP embedding of a photo, for use inside geovision (never returned to an LLM)."""
+    return clip_embed_array(_photo(path))
+
+
+def clip_embed_text(texts: list[str]):
+    """The (n, 768) CLIP embeddings of n texts, comparable with those of photos."""
+    return _clip_model().text_embed(texts)
 
 
 def yolo_detect(path: Path, overhead: bool, conf: float = 0.25) -> dict:

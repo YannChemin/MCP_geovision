@@ -1670,6 +1670,216 @@ def test_streetclip_rank_through_fake_clipcl(tmp_path, monkeypatch):
     assert r["ranking"][-1] == {"label": "label9", "p": 0.45}
 
 
+def test_geolocate_prior_tool_ranks_labels_with_streetclip(tmp_path, monkeypatch):
+    """The MCP tool reaches StreetCLIP: with labels it adds their ranking to
+    GeoCLIP's guesses; without labels it calls GeoCLIP only."""
+    import json
+    import sys
+    import types
+
+    from PIL import Image
+
+    from geovision import mcp_server, models
+
+    monkeypatch.setattr(models, "_CLIPCL_CACHE", {})
+    calls = []
+
+    class FakeModel:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def geolocate(self, img, top_k):
+            calls.append(self.kind)
+            return [(43.5, 5.8, 0.4)][:top_k]
+
+        def rank(self, img, labels):
+            calls.append(self.kind)
+            return [(lab, 0.5) for lab in labels]
+
+    fake = types.ModuleType("clipcl")
+    fake.version = lambda: "0.0.0-fake"
+    fake.models_present = lambda kind: (3, 0)
+    fake.Context = types.SimpleNamespace
+    fake.Model = lambda ctx, kind: FakeModel(kind)
+    monkeypatch.setitem(sys.modules, "clipcl", fake)
+
+    img = tmp_path / "photo.png"
+    Image.new("RGB", (64, 48), (90, 120, 60)).save(img)
+
+    r = json.loads(mcp_server.geolocate_prior(str(img), 1))
+    assert r["status"] == "ok" and "streetclip" not in r and calls == ["geoclip"]
+    r = json.loads(mcp_server.geolocate_prior(str(img), 1, ["France", "Spain"]))
+    assert r["streetclip"]["model"] == "StreetCLIP"
+    assert [x["label"] for x in r["streetclip"]["ranking"]] == ["France", "Spain"]
+    assert calls == ["geoclip", "geoclip", "streetclip"]
+
+
+def _fake_clip_ranker(monkeypatch, missing=0):
+    """A fake clipcl whose models rank labels in the order given; returns the
+    list of the kinds loaded."""
+    import sys
+    import types
+
+    from geovision import models
+
+    monkeypatch.setattr(models, "_CLIPCL_CACHE", {})
+    loaded = []
+
+    class FakeModel:
+        def __init__(self, ctx, kind):
+            loaded.append(kind)
+
+        def rank(self, img, labels):
+            assert img.shape == (48, 64, 3)
+            return [(lab, 0.912345 - 0.05 * i) for i, lab in enumerate(labels)]
+
+    fake = types.ModuleType("clipcl")
+    fake.version = lambda: "0.0.0-fake"
+    fake.models_present = lambda kind: (3 - missing, missing)
+    fake.Context = types.SimpleNamespace
+    fake.Model = FakeModel
+    monkeypatch.setitem(sys.modules, "clipcl", fake)
+    return loaded
+
+
+def test_clip_rank_through_fake_clipcl(tmp_path, monkeypatch):
+    """Plain CLIP ranks any descriptions: the top 10 only, probabilities
+    rounded to the fourth, the model loaded once."""
+    from PIL import Image
+
+    from geovision import models
+
+    loaded = _fake_clip_ranker(monkeypatch)
+    img = tmp_path / "photo.png"
+    Image.new("RGB", (64, 48), (90, 120, 60)).save(img)
+
+    assert models.status()["clip"]["ready"] is True
+    r = models.clip_rank(img, [f"label{i}" for i in range(15)])
+    assert r["status"] == "ok" and r["model"] == "CLIP"
+    assert [x["label"] for x in r["ranking"]] == [f"label{i}" for i in range(10)]
+    assert r["ranking"][0] == {"label": "label0", "p": 0.9123}
+    models.clip_rank(img, ["forest", "none of these"])
+    assert loaded == ["clip"]
+
+
+def test_rank_labels_tool_switches_model(tmp_path, monkeypatch):
+    """rank_labels asks CLIP by default and StreetCLIP on request, and its
+    schema tells the LLM the models, the label limit and the softmax rule."""
+    import asyncio
+    import json
+
+    from PIL import Image
+
+    from geovision import mcp_server
+
+    loaded = _fake_clip_ranker(monkeypatch)
+    img = tmp_path / "photo.png"
+    Image.new("RGB", (64, 48), (90, 120, 60)).save(img)
+
+    r = json.loads(mcp_server.rank_labels(str(img), ["harbour", "none of these"]))
+    assert r["model"] == "CLIP" and r["ranking"][0]["label"] == "harbour" and loaded == ["clip"]
+    r = json.loads(mcp_server.rank_labels(str(img), ["France", "Spain"], model="streetclip"))
+    assert r["model"] == "StreetCLIP" and loaded == ["clip", "streetclip"]
+
+    tool = next(t for t in asyncio.run(mcp_server.server.list_tools()) if t.name == "rank_labels")
+    dumped = tool.model_dump(by_alias=True)
+    props = dumped["inputSchema"]["properties"]
+    assert props["model"]["enum"] == ["clip", "streetclip"] and props["model"]["default"] == "clip"
+    assert props["labels"]["maxItems"] == 64
+    assert "sum to 1" in tool.description and "none of these" in tool.description
+    assert dumped["annotations"]["readOnlyHint"] is True
+
+
+def test_clip_rank_unavailable(tmp_path, monkeypatch):
+    """Without the weights, or without the module, the answer says what to
+    run and no model loads."""
+    import json
+    import sys
+
+    from PIL import Image
+
+    from geovision import mcp_server, models
+
+    loaded = _fake_clip_ranker(monkeypatch, missing=2)
+    img = tmp_path / "photo.png"
+    Image.new("RGB", (64, 48), (90, 120, 60)).save(img)
+
+    r = models.clip_rank(img, ["a", "b"])
+    assert r == {"status": "unavailable", "enable": models.status()["clip"]["enable"]}
+    assert "clipcl fetch" in r["enable"]
+    assert json.loads(mcp_server.rank_labels(str(img), ["a", "b"])) == r
+
+    monkeypatch.setitem(sys.modules, "clipcl", None)  # Any import would raise.
+    assert models.clip_rank(img, ["a", "b"])["status"] == "unavailable"
+    assert loaded == []
+
+
+def test_photo_search_through_fake_clipcl(tmp_path, monkeypatch):
+    """Photos are embedded once and found by text or by example; tiles are
+    skipped, broken files counted, changes followed, vectors never returned."""
+    import json
+    import os
+    import sys
+
+    import numpy as np
+    from PIL import Image
+
+    from geovision import mcp_server, photosearch
+
+    _fake_clip_ranker(monkeypatch)
+    embedded = []
+
+    class FakeModel:
+        def __init__(self, ctx, kind):
+            assert kind == "clip"
+
+        def image_embed(self, img):
+            embedded.append(1)
+            v = np.zeros(768, np.float32)
+            v[:3] = img[0, 0] / 10.0  # Not unit length, on purpose.
+            return v
+
+        def text_embed(self, texts):
+            v = np.zeros((len(texts), 768), np.float32)
+            for i, t in enumerate(texts):
+                v[i, ["red", "green", "blue"].index(t)] = 7
+            return v
+
+    monkeypatch.setattr(sys.modules["clipcl"], "Model", FakeModel)
+    monkeypatch.setattr(photosearch, "CACHE_DIR", tmp_path / "cache")
+    monkeypatch.setattr(photosearch, "_slot", lambda *a: None)
+    root = tmp_path / "photos"
+    monkeypatch.setenv("GEOVISION_PHOTO_ROOTS", str(root))
+    (root / "z18").mkdir(parents=True)
+    for name, colour in {"r.png": (250, 10, 0), "r2.png": (200, 60, 0), "g.png": (0, 250, 0), "z18/t.png": (255, 0, 0)}.items():
+        Image.new("RGB", (8, 8), colour).save(root / name)
+    (root / "broken.jpg").write_bytes(b"not a photo")
+
+    assert photosearch.search("red")["status"] == "empty"
+    assert photosearch.build(max_seconds=-1)["status"] == "partial" and not embedded
+    r = json.loads(mcp_server.photo_index_build())
+    assert (r["status"], r["photos_total"], r["indexed"], r["unreadable"]) == ("complete", 4, 3, 1)
+    assert photosearch.build()["indexed"] == 0 and len(embedded) == 3  # Nothing changed.
+
+    r = json.loads(mcp_server.find_photos(text="red", top_k=2))
+    assert [os.path.basename(h["path"]) for h in r["hits"]] == ["r.png", "r2.png"]
+    assert r["hits"][0]["cosine"] == pytest.approx(0.9992, abs=1e-4) and set(r["hits"][0]) == {"path", "cosine"}
+    r = json.loads(mcp_server.find_photos(like=str(root / "r.png")))
+    assert [os.path.basename(h["path"]) for h in r["hits"]] == ["r2.png", "g.png"]  # Not the example itself.
+    with pytest.raises(ValueError):
+        photosearch.search("red", root / "r.png")
+
+    (root / "r.png").unlink()  # Deleted: not returned, then forgotten.
+    assert photosearch.search("red")["hits"][0]["path"].endswith("r2.png")
+    Image.new("RGB", (9, 9), (0, 0, 250)).save(root / "g.png")  # Changed: embedded again.
+    assert photosearch.build()["indexed"] == 1
+    r = photosearch.search("blue")
+    assert r["photos_searched"] == 2 and r["hits"][0]["path"].endswith("g.png")
+
+    monkeypatch.setattr(sys.modules["clipcl"], "models_present", lambda kind: (1, 2))
+    assert photosearch.search("red")["status"] == photosearch.build()["status"] == "unavailable"
+
+
 def test_geoclip_unavailable_without_clipcl(tmp_path, monkeypatch):
     """Without the weights (or without the module at all), the answer names
     the package to install and no model loads."""
